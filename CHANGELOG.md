@@ -3,6 +3,14 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- Price and FX overrides (#29, FR-5, AC-13, D-39): a price override (security, day, price, reason) on the security
+  page and an FX override (currency, day, rate to CAD, reason) on the Market data page, which lists both with
+  Remove. An override is that day's close or rate for the user only; it is the current value while it is at least
+  as recent as the provider's newest, replaces the Bank of Canada rate of its day (a row's broker rate still wins)
+  and values an in-kind transfer without a close. Values that use one are tagged "Override" and their basis names
+  the day and reason. Removing one supersedes it (the row stays, NFR-3) and the provider value returns. A held
+  security with a price override is no longer "without a price". `GET/POST /api/overrides/prices`,
+  `DELETE /api/overrides/prices/{id}`, the same under `/api/overrides/fx`; migration 000007.
 - Market values (#28, D-39): holdings and the security page show market value in CAD, unrealized gain and weight,
   each value with its basis on hover (price, source, time; FX rate, source, time), amber and tagged when stale; a
   position without a value says why (no price, no FX rate, missing history); GICs at principal. Totals count what

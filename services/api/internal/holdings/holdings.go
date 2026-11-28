@@ -258,10 +258,15 @@ func (s *Store) load(ctx context.Context, userID uuid.UUID, extra func(q *dbq.Qu
 			}
 			// An in-kind transfer in without a value is valued at that day's close (D-23, D-31).
 			if r.Type == "TRANSFER_IN" && r.SecurityID != nil && !r.GrossAmount.Valid {
+				key := closeKey{r.SecurityID.String(), r.TradeDate}
+				ov := st.market.closeOverride(*r.SecurityID, r.TradeDate) // the user's close wins its day (FR-5)
+				if ov != nil {
+					st.market.closes[key] = closeVal{ov.Price, ov.Currency}
+				}
 				c, err := q.CloseOnOrBefore(ctx, dbq.CloseOnOrBeforeParams{SecurityID: *r.SecurityID, Day: r.TradeDate})
-				if err == nil {
-					st.market.closes[closeKey{r.SecurityID.String(), r.TradeDate}] = closeVal{c.Price, c.Currency}
-				} else if !errors.Is(err, pgx.ErrNoRows) {
+				if err == nil && (ov == nil || c.TradeDate.After(ov.PriceDate)) {
+					st.market.closes[key] = closeVal{c.Price, c.Currency}
+				} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 					return fmt.Errorf("close: %w", err)
 				}
 			}
@@ -275,7 +280,8 @@ func (s *Store) load(ctx context.Context, userID uuid.UUID, extra func(q *dbq.Qu
 	return st, err
 }
 
-// readMarket reads rates and the latest prices of the user's securities (market data is global, D-39).
+// readMarket reads rates and the latest prices of the user's securities (market data is global, D-39), then
+// applies the user's overrides (FR-5).
 func (st *state) readMarket(ctx context.Context, q *dbq.Queries, ids []uuid.UUID) error {
 	daily, err := q.DailyRatesToCAD(ctx)
 	if err != nil {
@@ -299,6 +305,16 @@ func (st *state) readMarket(ctx context.Context, q *dbq.Queries, ids []uuid.UUID
 		st.market.prices[r.SecurityID] = LatestPrice{Price: r.Price, Currency: r.Currency, ObservedAt: r.ObservedAt,
 			Source: r.Source, Kind: r.Kind}
 	}
+	po, err := q.ActivePriceOverrides(ctx) // RLS: the user's own
+	if err != nil {
+		return fmt.Errorf("price overrides: %w", err)
+	}
+	st.market.applyPriceOverrides(po)
+	fo, err := q.ActiveFXOverrides(ctx)
+	if err != nil {
+		return fmt.Errorf("fx overrides: %w", err)
+	}
+	st.market.applyFXOverrides(fo)
 	return nil
 }
 
@@ -738,7 +754,7 @@ type HeldSecurity struct {
 	Open bool
 }
 
-// LatestPrice is the newest provider price of a security.
+// LatestPrice is the current price of a security: the newest provider price, or the user's override (FR-5).
 type LatestPrice struct {
 	Price      decimal.Decimal
 	Currency   string

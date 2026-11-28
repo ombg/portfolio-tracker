@@ -20,6 +20,7 @@ import (
 	"github.com/ombg/portfolio-tracker/services/api/internal/importer"
 	"github.com/ombg/portfolio-tracker/services/api/internal/imports"
 	"github.com/ombg/portfolio-tracker/services/api/internal/marketdata"
+	"github.com/ombg/portfolio-tracker/services/api/internal/overrides"
 )
 
 func main() {
@@ -76,6 +77,7 @@ func run() error {
 			DB: pool, Auth: auth.NewStore(pool), Signer: signer, CookieSecure: cfg.CookieSecure,
 			Accounts: &accounts.Store{Pool: pool}, Imports: &imports.Store{Pool: pool}, Importer: imp,
 			Holdings: &holdings.Store{Pool: pool, Market: md}, MarketData: md,
+			Overrides: &overrides.Store{Pool: pool},
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}

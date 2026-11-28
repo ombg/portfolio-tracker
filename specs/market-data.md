@@ -50,11 +50,19 @@ type and must be confirmed by the user (data-quality issue `missing_metadata`).
 
 ## Overrides
 Price and FX overrides are stored in `core` (portfolio-api), never in `market`, so provider data stays intact.
-- A price override is (security, date, price, reason) for one user. It is that day's close for that user; the
-  current valuation uses it while it is at least as recent as the newest provider price (D-39).
-- An FX override is (base, quote, date, rate, reason), used the same way for that date and for current values.
-- Removing an override (it is superseded, not deleted, NFR-3) brings the provider value back. Every valuation names
-  its basis: `provider` with source and time, or `override` with the reason.
+- A price override is (security, date, price, reason) for one user, in the security's trading currency. It is that
+  day's close for that user: the current valuation uses the newest one while its day is at least as recent as the
+  newest provider price (the provider's observation day in America/Toronto; the same day goes to the override), and
+  an in-kind transfer without a value takes it as its close (the newer of override and provider close in the week
+  before; the override on a tie). Only securities in the user's ledger, not GICs (valued at principal, D-26).
+- An FX override is (base, CAD, date, rate, reason). It replaces the Bank of Canada rate of its day for ledger rows
+  without a broker rate (a row's own broker rate still wins, D-6), counting for up to 7 days like a BoC rate, and is
+  the current rate while it is at least as recent as the newest provider rate.
+- An override's time is 16:00 America/Toronto of its day, so the stale rule (D-3) applies to it as to a close; a
+  held security with a price override is not "unpriced" in the status.
+- A new override for the same security (or currency) and day supersedes the active one. Removing an override (it is
+  superseded, not deleted, NFR-3) brings the provider value back. Every valuation names its basis: the provider's
+  source and time, or `override` with the override's id, day and reason (`price_override`, `fx_override`).
 
 ## Service and access (D-39)
 - The only service with internet access. It sends **ticker symbols and currency pairs only** (Yahoo symbol, e.g.

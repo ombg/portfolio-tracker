@@ -3,12 +3,13 @@ import { formatTime } from "./ImportsPage";
 import { securityLabel } from "./holdingsUi";
 import { trim } from "./format";
 import { href } from "./route";
+import { FXOverrideForm, FXOverrideList, PriceOverrideList } from "./Overrides";
 
 const KIND_TEXT = { intraday: "Intraday", close: "Close", backfill: "History" } as const;
 const RUN_TEXT = { running: "Running", success: "Success", partial: "Partial", failed: "Failed" } as const;
 
 // Market data (FR-6, AC-12): the status card, the caller's stale and unpriced securities, and recent runs with
-// their errors for the caller's securities. Overrides follow in #29.
+// their errors for the caller's securities, and the user's price and FX overrides (FR-5, #29).
 export function MarketPage() {
   const q = useMarketStatus();
   const s = q.data;
@@ -49,7 +50,8 @@ export function MarketPage() {
         <div className="card">
           <h2>Without a price</h2>
           <p className="sub">
-            These holdings have no price from the provider yet, so they are left out of market values and totals.
+            These holdings have no price from the provider yet, so they are left out of market values and totals. A
+            price override on the security&apos;s page values them.
           </p>
           <ul aria-label="Without a price">
             {s.unpriced.map((x) => (
@@ -60,6 +62,20 @@ export function MarketPage() {
           </ul>
         </div>
       )}
+      <div className="card">
+        <h2>Price overrides</h2>
+        <p className="sub">Active overrides; add or review a security&apos;s overrides on its page.</p>
+        <PriceOverrideList />
+      </div>
+      <div className="card">
+        <h2>FX overrides</h2>
+        <p className="sub">
+          Your own rate to CAD for a day, with a reason. It replaces the Bank of Canada rate of that day, and the
+          current rate while it is at least as recent as the provider&apos;s newest.
+        </p>
+        <FXOverrideForm />
+        <FXOverrideList />
+      </div>
       {s && (
         <div className="card">
           <h2>Recent runs</h2>

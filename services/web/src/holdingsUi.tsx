@@ -14,14 +14,14 @@ export const FLAGS: Record<string, { label: string; explain: string }> = {
   fx_missing: {
     label: "FX rate missing",
     explain:
-      "A USD amount has no exchange rate in the export, so its CAD value is unknown. " +
-      "Market data (M4) adds Bank of Canada rates.",
+      "A USD amount has no exchange rate in the export and no Bank of Canada rate is stored for its date yet, " +
+      "so its CAD value is unknown. An FX override on the Market data page fills it.",
   },
   cost_unknown: {
     label: "Cost unknown",
     explain:
-      "Shares arrived without a value (a transfer in), so their cost is unknown. " +
-      "Market data (M4) values them on the transfer date.",
+      "Shares arrived without a value (a transfer in) and there is no close for that day yet, so their cost is " +
+      "unknown. A price override for the transfer date fills it.",
   },
   estimated_cost: {
     label: "Estimated cost",
@@ -87,17 +87,28 @@ const REASON_TEXT: Record<Exclude<MarketValueReason, "">, { label: string; expla
 
 /** Where a market value comes from (NFR-2, FR-6): price, source and time, and the FX rate used. */
 export function basisText(v: Valuation): string {
-  const price =
-    v.price_source === "principal"
-      ? "valued at principal (GIC)"
-      : `price ${trim(v.price)} ${v.price_currency} from ${v.price_source}` +
-        (v.price_observed_at ? ` at ${formatTime(v.price_observed_at)}` : "") +
-        (v.stale ? " (stale)" : "");
-  const fx = v.fx_rate
-    ? `; FX ${trim(v.fx_rate)} ${v.price_currency}/CAD from ${v.fx_source}` +
-      (v.fx_observed_at ? ` at ${formatTime(v.fx_observed_at)}` : "")
-    : "";
+  let price: string;
+  if (v.price_source === "principal") price = "valued at principal (GIC)";
+  else if (v.price_override)
+    price = `price ${trim(v.price)} ${v.price_currency} from your override of ${v.price_override.date} ` +
+      `("${v.price_override.reason}")` + (v.stale ? " (stale)" : "");
+  else
+    price = `price ${trim(v.price)} ${v.price_currency} from ${v.price_source}` +
+      (v.price_observed_at ? ` at ${formatTime(v.price_observed_at)}` : "") +
+      (v.stale ? " (stale)" : "");
+  let fx = "";
+  if (v.fx_rate && v.fx_override)
+    fx = `; FX ${trim(v.fx_rate)} ${v.price_currency}/CAD from your override of ${v.fx_override.date} ` +
+      `("${v.fx_override.reason}")`;
+  else if (v.fx_rate)
+    fx = `; FX ${trim(v.fx_rate)} ${v.price_currency}/CAD from ${v.fx_source}` +
+      (v.fx_observed_at ? ` at ${formatTime(v.fx_observed_at)}` : "");
   return price + fx;
+}
+
+/** Whether a value rests on one of the user's overrides (shown as "Override", rule 5). */
+export function isOverride(v: Valuation | null): boolean {
+  return !!v && (v.price_override !== null || v.fx_override !== null);
 }
 
 /** A market value in CAD with its basis on hover; amber and tagged when stale; the reason when there is none. */
@@ -108,6 +119,7 @@ export function MarketValue(props: { value: string | null; reason: MarketValueRe
     return (
       <span className={stale ? "unknown" : undefined} title={valuation ? basisText(valuation) : undefined}>
         {money(value)}
+        {isOverride(valuation) && <span className="tag">Override</span>}
         {stale && <span className="tag flag">Stale</span>}
       </span>
     );
