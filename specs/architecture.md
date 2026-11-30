@@ -117,10 +117,12 @@ M4 screens (D-39; route `#/market`, nav gains "Market data"):
   next scheduled refresh, and how many held securities are stale or without a price, with a link to the details.
   Refreshed every minute.
 - Market data page: the status card, recent runs (time, status, symbols ok and failed with the provider's error),
-  securities without a price or with a stale one, and the user's price and FX overrides (add, remove).
+  securities without a price or with a stale one, the user's active price overrides (remove; added on the security
+  page) and FX overrides (add, remove, removed ones listed).
 - Holdings and security pages: market value, unrealized gain and weight; each market value shows its basis on hover
   and on the security page (price, source, time; FX rate, source, time), amber when stale, "Override" when it is one.
-- Security page: "Override price" (date, price, reason) and the list of this security's overrides.
+- Security page (not for GICs): "Override price" (date, price, reason) and the list of this security's overrides,
+  removed ones included with their time.
 
 ### Market API (FR-6, FR-5, D-39)
 - `GET /api/market/status` -> `{state, provider, market_open, last_close_date, last_success_at, last_run_at,
@@ -134,7 +136,18 @@ M4 screens (D-39; route `#/market`, nav gains "Market data"):
   security has no price), else `stale` when any price is stale, else `success`. Never shown as success otherwise
   (NFR-4).
 - `GET/POST /api/overrides/prices`, `DELETE /api/overrides/prices/{id}`; the same for `/api/overrides/fx`.
-  A POST needs a reason; a DELETE supersedes (the row stays, NFR-3). RLS per user.
+  A POST needs a reason; a DELETE supersedes (the row stays, NFR-3). RLS per user (#29).
+  - `GET /api/overrides/prices[?security_id=]` -> `{overrides: [{id, security {id, symbol, name}, date, price,
+    currency, reason, created_at, superseded_at}]}`, active first, newest day first, removed ones included.
+  - `POST /api/overrides/prices` `{security_id, date, price, reason}` -> 201 with the override. 422
+    `validation_failed` with `field`: `security_id` (not in the caller's ledger, or a GIC), `date` (not a date, or
+    after today in America/Toronto), `price` (missing, not > 0, too large), `reason` (blank or over 500 characters).
+  - `GET /api/overrides/fx` -> `{overrides: [{id, base, quote, date, rate, reason, created_at, superseded_at}]}`;
+    `POST /api/overrides/fx` `{base, quote?, date, rate, reason}`: `base` a known currency other than CAD, `quote`
+    CAD if given.
+  - `DELETE .../{id}` -> 204; 404 `not_found` for a missing, already removed or another user's override.
+  - Holdings `valuation` gains `price_override` and `fx_override` (`{id, date, reason}` or null); `price_source`
+    and `fx_source` are `override` then, and a ledger row's `fx_source` can be `override`.
 
 ### Holdings API (FR-7, D-38)
 Both routes need a session; the request runs in `WithUser`, so RLS limits ledger and accounts to the user. The whole

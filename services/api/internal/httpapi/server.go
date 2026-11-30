@@ -17,6 +17,7 @@ import (
 	"github.com/ombg/portfolio-tracker/services/api/internal/imports"
 	"github.com/ombg/portfolio-tracker/services/api/internal/market"
 	"github.com/ombg/portfolio-tracker/services/api/internal/marketdata"
+	"github.com/ombg/portfolio-tracker/services/api/internal/overrides"
 )
 
 // Pinger is the part of the database pool the health check needs.
@@ -31,6 +32,7 @@ type Deps struct {
 	Accounts     *accounts.Store
 	Imports      *imports.Store
 	Holdings     *holdings.Store
+	Overrides    *overrides.Store
 	MarketData   *marketdata.Client // nil: no backfill request after a commit
 	Importer     *importer.Client   // nil: uploads and corrections answer 503
 	CookieSecure bool               // false only for plain-HTTP development outside localhost
@@ -70,6 +72,9 @@ func NewRouter(d Deps) http.Handler {
 			if d.Holdings != nil {
 				(&holdingHandlers{store: d.Holdings}).routes(r)
 				(&marketHandlers{store: &market.Store{Holdings: d.Holdings, Client: d.MarketData}}).routes(r)
+			}
+			if d.Overrides != nil {
+				(&overrideHandlers{store: d.Overrides}).routes(r)
 			}
 		})
 	}

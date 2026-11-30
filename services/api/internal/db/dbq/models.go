@@ -44,10 +44,34 @@ type CoreCurrency struct {
 	MinorUnits int16
 }
 
+type CoreFxOverride struct {
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	Base         string
+	Quote        string
+	RateDate     time.Time
+	Rate         decimal.Decimal
+	Reason       string
+	CreatedAt    time.Time
+	SupersededAt *time.Time
+}
+
 type CorePortfolio struct {
 	ID     uuid.UUID
 	UserID uuid.UUID
 	Name   string
+}
+
+type CorePriceOverride struct {
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	SecurityID   uuid.UUID
+	PriceDate    time.Time
+	Price        decimal.Decimal
+	Currency     string
+	Reason       string
+	CreatedAt    time.Time
+	SupersededAt *time.Time
 }
 
 type CoreSecurity struct {

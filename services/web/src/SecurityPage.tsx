@@ -13,6 +13,7 @@ import {
 } from "./holdingsUi";
 import { money, quantity, trim } from "./format";
 import { href } from "./route";
+import { PriceOverrideForm, PriceOverrideList } from "./Overrides";
 
 // One security (FR-7, AC-8): the combined line, every account's position and every ledger row behind them with its
 // source, so each number on the page can be traced (rule 5, NFR-2).
@@ -158,6 +159,19 @@ function Detail({ d }: { d: SecurityDetail }) {
         </table>
       </div>
 
+      {s.type !== "gic" && (
+        <div className="card">
+          <h2>Price overrides</h2>
+          <p className="sub">
+            Your own close for a day, with a reason. It is used instead of the provider&apos;s price for that day, and as
+            the current price while it is at least as recent as the provider&apos;s newest. Removing it brings the
+            provider&apos;s price back.
+          </p>
+          <PriceOverrideForm securityId={s.id} currency={s.trading_currency} />
+          <PriceOverrideList securityId={s.id} />
+        </div>
+      )}
+
       <h2>Ledger</h2>
       <div className="scroll">
         <table aria-label="Ledger rows">
@@ -238,6 +252,12 @@ const TYPE_TEXT: Record<string, string> = {
   WITHHOLDING_TAX: "Withholding tax",
 };
 
+const FX_SOURCE = {
+  broker: { label: "broker", explain: "the broker's rate" },
+  boc: { label: "BoC", explain: "Bank of Canada rate of the trade date (D-6)" },
+  override: { label: "override", explain: "your FX override for the trade date" },
+} as const;
+
 function LedgerLine({ r }: { r: LedgerRow }) {
   const qty = r.split_ratio ? `× ${trim(r.split_ratio)}` : r.quantity !== null ? quantity(r.quantity) : "";
   return (
@@ -253,8 +273,8 @@ function LedgerLine({ r }: { r: LedgerRow }) {
       <td className="num nowrap">
         {money(r.net_amount)} <span className="sub">{r.currency}</span>
         {r.fx_rate && (
-          <div className="sub" title={r.fx_source === "boc" ? "Bank of Canada rate of the trade date (D-6)" : "the broker's rate"}>
-            @ {trim(r.fx_rate)} {r.fx_source === "boc" ? "BoC" : "broker"}
+          <div className="sub" title={FX_SOURCE[r.fx_source ?? "broker"].explain}>
+            @ {trim(r.fx_rate)} {FX_SOURCE[r.fx_source ?? "broker"].label}
           </div>
         )}
       </td>
