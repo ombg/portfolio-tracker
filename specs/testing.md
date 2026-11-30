@@ -33,7 +33,8 @@ Purpose: prove the numbers are right, not just that screens render (PRD amendmen
 | questrade/synthetic_activities | every action code in the mapping table, internal symbol codes (saved, proposed, unknown), TSX dividends without `.TO` (plain, dot-prefixed, units, proposed by name and by ticker), FX pair and unpaired leg, GIC round trip, journal and symbol-change pairs, withholding linked to its dividend, internal and external transfers, untracked account skipped, CSV and XLSX identical, two overlapping files with equal natural keys |
 | wealthsimple/synthetic_activities | multi-account file, executed/received/effective date rules, FX rate in description, NRT linking (single, ratio, pro rata to the cent, TSX excluded, unlinked), USD sub-account, fee refund and reversal pair, in-kind transfer value, SUBDIVISION delta, NAME_CHANGE symbol change and split legs, robo detection, overlapping file with equal natural keys |
 | questrade/synthetic_holdings | AC-8 end to end: one TSX security in a TFSA (partial sale, dividend without `.TO`), an FHSA and a managed RRSP, a USD buy without a broker rate; expected holdings in its README |
-| market/recorded | provider responses for synthetic symbols in Yahoo and Bank of Canada formats: a split and a dividend to undo, a day without a trade, a missing BoC day, a 503 outage, an unknown symbol; also the e2e fixture provider (D-39) |
+| market/e2e | the e2e fixture provider (D-39): recorded Yahoo and Bank of Canada responses for `questrade/synthetic_market`, separate from the unit-test recordings: a fresh, a stale and an unknown TSX symbol, a USD stock and BoC rates for its trade date and the fixed clock |
+| market/recorded | provider responses for synthetic symbols in Yahoo and Bank of Canada formats: a split and a dividend to undo, a day without a trade, a missing BoC day, a 503 outage, an unknown symbol |
 | snapshots/questrade_summary, snapshots/wealthsimple_holdings | Balances/Positions parsing, footer as-of, untracked accounts skipped, cash lines |
 | synthetic/duplicates | commit (D-8, D-28, D-37): overlapping re-import, two legitimate identical trades, a third copy that is new, withholding linked through a duplicate dividend, an FX pair, a re-import where every row is a duplicate |
 | synthetic/avg_cost | buys, partial sell, DRIP, split as ratio and as delta, return of capital, USD with and without a broker rate, same-day buy and sell -> qty, avg cost, realized gain, income, cash |
@@ -49,8 +50,8 @@ Each fixture folder holds `input/` files and `expected/*.json`. A failing test p
 
 ## End-to-end runs
 `make e2e` runs `scripts/e2e.sh`: it starts a separate Compose project (`pt-e2e`, port 8090, own volumes) with
-random secrets and `docker-compose.e2e.yml` (market-data on recorded responses with a fixed clock, no network), creates four synthetic users per browser with `ptctl` (A and B for accounts and isolation, C for
-imports, D for holdings), runs Playwright in Chromium, Firefox and
+random secrets and `docker-compose.e2e.yml` (market-data on recorded responses with a fixed clock, no network), creates five synthetic users per browser with `ptctl` (A and B for accounts and isolation, C for
+imports, D for holdings, E for market data), runs Playwright in Chromium, Firefox and
 WebKit (Safari's engine, D-34) from `services/web/e2e`, and removes the stack and its volumes afterwards, also on
 failure. Row checks compare every table cell exactly so one
 column cannot hide a wrong value in another. Covered so far: AC-1 (`ac1-accounts.spec.ts`), plus FR-1 isolation and
@@ -61,7 +62,15 @@ exchanges, commit, the same file refused, overlapping and re-uploaded files addi
 another user seeing none of it; AC-8 (`ac8-holdings.spec.ts`) with `questrade/synthetic_holdings` for user D:
 holdings by account and by security cell by cell, totals that count what they leave out, "No price" and
 "Unknown" instead of 0, the managed account labelled and left out of the combined line, scopes, the security page
-with each ledger row linking to its import row, and another user seeing none of it. After Playwright, `scripts/e2e.sh` checks that every stored original is
+with each ledger row linking to its import row, and another user seeing none of it; AC-12 and AC-13 (price, FX)
+(`ac12-market-data.spec.ts`) with `questrade/synthetic_market` for user E and `market/e2e` at the fixed clock
+(browser zone and locale pinned to America/Toronto, en-US): the status card (Partial, last successful refresh, market
+closed with the last close, nothing scheduled, stale and unpriced counts), market values cell by cell with the basis
+of each (price, source and time; FX rate and source), the stale value tagged, the Market data page's stale and
+unpriced lists, the Bank of Canada rate on a USD ledger row; a price override valuing the unknown security (values,
+weights, basis with the reason, the status turning Stale) and its removal (row kept as removed, "No price" and
+Partial again); an FX override changing the current value but not the trade-date rate, and its removal; another
+user seeing none of the overrides. After Playwright, `scripts/e2e.sh` checks that every stored original is
 byte-identical to one of the fixture files and read-only (AC-2, D-12).
 
 ## Private smoke test

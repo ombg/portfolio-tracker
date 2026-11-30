@@ -3,6 +3,10 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- E2E for market data (#30, AC-12, AC-13): `ac12-market-data.spec.ts` with a fifth synthetic user per browser,
+  `testdata/questrade/synthetic_market` and recorded provider responses in `testdata/market/e2e` (now the e2e
+  stack's fixture folder, separate from the market-data unit-test recordings): status card, valuation basis and
+  timestamps, stale and unpriced lists, price and FX overrides added and removed, isolation between users.
 - Price and FX overrides (#29, FR-5, AC-13, D-39): a price override (security, day, price, reason) on the security
   page and an FX override (currency, day, rate to CAD, reason) on the Market data page, which lists both with
   Remove. An override is that day's close or rate for the user only; it is the current value while it is at least
