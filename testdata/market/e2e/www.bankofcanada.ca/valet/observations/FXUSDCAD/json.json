@@ -1,0 +1,41 @@
+{
+ "terms": {
+  "url": "https://www.bankofcanada.ca/terms/"
+ },
+ "seriesDetail": {
+  "FXUSDCAD": {
+   "label": "USD/CAD",
+   "description": "US dollar to Canadian dollar daily exchange rate",
+   "dimension": {
+    "key": "d",
+    "name": "date"
+   }
+  }
+ },
+ "observations": [
+  {
+   "d": "2025-06-09",
+   "FXUSDCAD": {
+    "v": "1.3650"
+   }
+  },
+  {
+   "d": "2025-06-10",
+   "FXUSDCAD": {
+    "v": "1.3700"
+   }
+  },
+  {
+   "d": "2025-11-26",
+   "FXUSDCAD": {
+    "v": "1.4010"
+   }
+  },
+  {
+   "d": "2025-11-27",
+   "FXUSDCAD": {
+    "v": "1.4000"
+   }
+  }
+ ]
+}

@@ -1,0 +1,18 @@
+# market/e2e
+
+Recorded provider responses for the e2e stack (`docker-compose.e2e.yml`, `MARKET_DATA_PROVIDER=fixture`, clock fixed
+at 2025-11-27 22:00 UTC, D-39). Same layout and transport as `../recorded` (`<host>/<url path>.json`, query string
+ignored, a missing file answers Yahoo's 404 "not found"), kept apart so the market-data unit tests and the browser
+tests do not depend on each other's files. Everything is synthetic (D-20).
+
+Used by `ac12-market-data.spec.ts` with `questrade/synthetic_market` (user E):
+
+| Yahoo symbol | Closes | At the fixed clock |
+| --- | --- | --- |
+| `QZMK.TO` | 2025-06-03 25.00 ... 2025-11-27 27.50 | fresh (TSX closed on the 27th at 16:00 Toronto) |
+| `QZST.TO` | ... 2025-11-21 11.00 | stale (older than the latest TSX close, D-3) |
+| `ZZMU` | 2025-06-10 100.00 ... 2025-11-26 110.00 | fresh (NYSE closed for US Thanksgiving on the 27th) |
+| `QZNP.TO` | no file: not found | "No price" until a price override |
+
+Bank of Canada `FXUSDCAD`: 2025-06-09 1.3650, 2025-06-10 1.3700, 2025-11-26 1.4010, 2025-11-27 1.4000. The other e2e
+users' symbols (QZHG.TO, ZZHU, ...) have no file, so their holdings show "No price" (AC-8 expectations).
