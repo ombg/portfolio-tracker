@@ -26,7 +26,7 @@ function errorText(err: Error | null): string | undefined {
 function useRefresh() {
   const qc = useQueryClient();
   return () => {
-    for (const key of ["holdings", "security", "market-status", "price-overrides", "fx-overrides"]) {
+    for (const key of ["holdings", "security", "market-status", "price-overrides", "fx-overrides", "performance"]) {
       qc.invalidateQueries({ queryKey: [key] });
     }
   };

@@ -411,6 +411,56 @@ export interface FXOverride {
   superseded_at: string | null;
 }
 
+// ---- performance (FR-9, AC-6, AC-7, D-40) ----
+
+export interface Quality {
+  status: "ok" | "degraded";
+  flags: { code: string; days: number }[];
+}
+
+export interface ReturnResult {
+  return: string | null; // a fraction; null = not available, see reason
+  annualised: boolean;
+  reason?: "no_capital" | "too_few_flows" | "one_sign" | "no_root";
+  from: string;
+  to: string;
+  data_quality: Quality;
+}
+
+export interface PeriodReturns {
+  key: string; // ytd | inception | a year
+  twr: ReturnResult;
+  mwr: ReturnResult;
+}
+
+export interface ScopeValue {
+  total: string | null;
+  market_value: string;
+  cash: string;
+  excluded: number;
+  net_contributions: string;
+  gain: string | null;
+  income: string;
+  fees: string;
+  data_quality: Quality;
+}
+
+export interface ScopeReport {
+  scope: string;
+  account: HoldingsAccount | null;
+  inception: string | null;
+  value: ScopeValue;
+  returns: PeriodReturns[];
+}
+
+export interface PerformanceReport {
+  as_of: string;
+  currency: string;
+  scopes: ScopeReport[];
+  chart_scope: string;
+  series: { date: string; value: string; net_contributions: string }[];
+}
+
 export const api = {
   me: () => request<Profile>("GET", "/api/me"),
   login: (email: string, password: string) => request<void>("POST", "/api/auth/login", { email, password }),
@@ -435,6 +485,8 @@ export const api = {
   holdings: (scope: string) => request<HoldingsReport>("GET", `/api/holdings?scope=${encodeURIComponent(scope)}`),
   security: (id: string) => request<SecurityDetail>("GET", `/api/securities/${id}`),
   marketStatus: () => request<MarketStatus>("GET", "/api/market/status"),
+  performance: (scope: string) =>
+    request<PerformanceReport>("GET", `/api/performance?scope=${encodeURIComponent(scope)}`),
   priceOverrides: (securityId?: string) =>
     request<{ overrides: PriceOverride[] }>(
       "GET",

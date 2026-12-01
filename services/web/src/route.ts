@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 
-// Hash routes keep the SPA a static bundle behind Caddy: #/accounts, #/imports, #/imports/<id>, #/holdings,
-// #/securities/<id>, #/market.
+// Hash routes keep the SPA a static bundle behind Caddy: #/ (dashboard, FR-9), #/accounts, #/imports,
+// #/imports/<id>, #/holdings, #/securities/<id>, #/market.
 export type Route =
+  | { page: "dashboard" }
   | { page: "accounts" }
   | { page: "imports" }
   | { page: "import"; id: string }
@@ -17,12 +18,14 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === "holdings") return { page: "holdings" };
   if (parts[0] === "market") return { page: "market" };
   if (parts[0] === "securities" && parts[1]) return { page: "security", id: parts[1] };
-  return { page: "accounts" };
+  if (parts[0] === "accounts") return { page: "accounts" };
+  return { page: "dashboard" };
 }
 
 export function href(route: Route): string {
   if (route.page === "import") return `#/imports/${route.id}`;
   if (route.page === "security") return `#/securities/${route.id}`;
+  if (route.page === "dashboard") return "#/";
   return `#/${route.page}`;
 }
 

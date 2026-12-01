@@ -146,7 +146,7 @@ func TestCommitGoldenDuplicates(t *testing.T) {
 			LedgerRows          int64 `json:"ledger_rows"`
 		}
 		Ledger struct {
-			RowsPerKey   map[string]int64 `json:"rows_per_natural_key"`
+			RowsPerKey    map[string]int64 `json:"rows_per_natural_key"`
 			WithholdingOf struct {
 				Input string
 				Row   int

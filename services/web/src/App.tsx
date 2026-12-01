@@ -7,6 +7,7 @@ import { ImportPreview } from "./ImportPreview";
 import { HoldingsPage } from "./HoldingsPage";
 import { SecurityPage } from "./SecurityPage";
 import { MarketPage } from "./MarketPage";
+import { DashboardPage } from "./DashboardPage";
 import { href, useRoute } from "./route";
 
 export function App() {
@@ -34,6 +35,9 @@ export function App() {
       <header className="topbar">
         <strong>Portfolio Tracker</strong>
         <nav aria-label="Main">
+          <a href={href({ page: "dashboard" })} aria-current={route.page === "dashboard" ? "page" : undefined}>
+            Dashboard
+          </a>
           <a href={href({ page: "accounts" })} aria-current={route.page === "accounts" ? "page" : undefined}>
             Accounts
           </a>
@@ -60,6 +64,7 @@ export function App() {
         </button>
       </header>
       <main>
+        {route.page === "dashboard" && <DashboardPage />}
         {route.page === "accounts" && <AccountsPage />}
         {route.page === "imports" && <ImportsPage />}
         {route.page === "import" && <ImportPreview key={route.id} id={route.id} />}
