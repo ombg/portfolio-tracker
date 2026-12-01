@@ -3,6 +3,10 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- E2E for income (#37, AC-9): `ac9-income.spec.ts` with a seventh synthetic user per browser and
+  `testdata/questrade/synthetic_income` (numbers worked by hand in its README) on recorded payers with dividends
+  (`QZIN.TO`, `ZZIN`): the paid and forward summaries, income by period, top holdings, forward income by position,
+  upcoming payments, payments with withholding and one without an FX rate, and isolation between users.
 - Income API and page (#36, FR-10, AC-9, D-41 proposed): `GET /api/income?scope=` reads the scope's income rows,
   the holdings replay and the provider's dividends: payments, totals, trailing 12 months, groupings, top holdings,
   return of capital, forward income per position and the upcoming schedule. The new Income page (nav "Income"):

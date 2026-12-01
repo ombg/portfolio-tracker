@@ -18,5 +18,12 @@ Used by `ac6-performance.spec.ts` with `questrade/synthetic_performance` (user F
 weekday from 2024-01-02 to 2025-11-27 (10.00, then 11.00 from 2024-07-02, then 12.10 from 2025-06-02), so its
 daily values are never stale (D-40).
 
+Used by `ac9-income.spec.ts` with `questrade/synthetic_income` (user G), each with dividend events:
+
+| Yahoo symbol | Closes | Dividends (ex-date, per share) |
+| --- | --- | --- |
+| `QZIN.TO` | 2024-11-01 20.00, 2025-06-02 21.00, 2025-11-26 21.90, 2025-11-27 22.00 | 2024-12-13, 2025-03-14, 2025-06-13 0.25; 2025-09-12 0.30 |
+| `ZZIN` | 2025-05-01 100.00, 2025-11-25 109.00, 2025-11-26 110.00 | 2025-05-23, 2025-08-22, 2025-11-07 0.50 USD |
+
 Bank of Canada `FXUSDCAD`: 2025-06-09 1.3650, 2025-06-10 1.3700, 2025-11-26 1.4010, 2025-11-27 1.4000. The other e2e
 users' symbols (QZHG.TO, ZZHU, ...) have no file, so their holdings show "No price" (AC-8 expectations).
