@@ -14,5 +14,9 @@ Used by `ac12-market-data.spec.ts` with `questrade/synthetic_market` (user E):
 | `ZZMU` | 2025-06-10 100.00 ... 2025-11-26 110.00 | fresh (NYSE closed for US Thanksgiving on the 27th) |
 | `QZNP.TO` | no file: not found | "No price" until a price override |
 
+Used by `ac6-performance.spec.ts` with `questrade/synthetic_performance` (user F): `QZPF.TO`, a close on every
+weekday from 2024-01-02 to 2025-11-27 (10.00, then 11.00 from 2024-07-02, then 12.10 from 2025-06-02), so its
+daily values are never stale (D-40).
+
 Bank of Canada `FXUSDCAD`: 2025-06-09 1.3650, 2025-06-10 1.3700, 2025-11-26 1.4010, 2025-11-27 1.4000. The other e2e
 users' symbols (QZHG.TO, ZZHU, ...) have no file, so their holdings show "No price" (AC-8 expectations).

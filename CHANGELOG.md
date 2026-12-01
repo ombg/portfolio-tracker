@@ -3,6 +3,9 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- E2E for performance (#34, AC-6, AC-7): `ac6-performance.spec.ts` with a sixth synthetic user per browser and
+  `testdata/questrade/synthetic_performance` (numbers worked by hand in its README) on a recorded ETF with weekday
+  closes: the dashboard's summaries, values, chart and return tables cell by cell, and isolation between users.
 - Performance API and dashboard (#33, FR-9, AC-6, AC-7, D-40): `GET /api/performance` refreshes the caller's cache
   and reports all accounts, registered, non-registered and each account (managed included): value today, net
   contributions, gain, income, fees, and time-weighted and money-weighted returns for YTD, each completed year and

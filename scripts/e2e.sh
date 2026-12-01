@@ -51,24 +51,26 @@ PASSWORD_B="e2e $(openssl rand -hex 12)"
 PASSWORD_C="e2e $(openssl rand -hex 12)"
 PASSWORD_D="e2e $(openssl rand -hex 12)"
 PASSWORD_E="e2e $(openssl rand -hex 12)"
+PASSWORD_F="e2e $(openssl rand -hex 12)"
 for browser in chromium firefox webkit; do
   echo "$PASSWORD_A" | dc exec -T api ptctl user create --email "e2e-a-$browser@example.test" --name "E2E User A" >/dev/null
   echo "$PASSWORD_B" | dc exec -T api ptctl user create --email "e2e-b-$browser@example.test" --name "E2E User B" >/dev/null
   echo "$PASSWORD_C" | dc exec -T api ptctl user create --email "e2e-c-$browser@example.test" --name "E2E User C" >/dev/null
   echo "$PASSWORD_D" | dc exec -T api ptctl user create --email "e2e-d-$browser@example.test" --name "E2E User D" >/dev/null
   echo "$PASSWORD_E" | dc exec -T api ptctl user create --email "e2e-e-$browser@example.test" --name "E2E User E" >/dev/null
+  echo "$PASSWORD_F" | dc exec -T api ptctl user create --email "e2e-f-$browser@example.test" --name "E2E User F" >/dev/null
 done
 
 (
   cd "$ROOT/services/web"
   E2E_BASE_URL="http://localhost:$PORT" E2E_PASSWORD_A="$PASSWORD_A" E2E_PASSWORD_B="$PASSWORD_B" \
     E2E_PASSWORD_C="$PASSWORD_C" E2E_PASSWORD_D="$PASSWORD_D" \
-    E2E_PASSWORD_E="$PASSWORD_E" npx playwright test "$@"
+    E2E_PASSWORD_E="$PASSWORD_E" E2E_PASSWORD_F="$PASSWORD_F" npx playwright test "$@"
 )
 
 # AC-2: the uploaded originals are stored unchanged. Every stored file must be byte-identical to one of the
 # synthetic inputs (its name is its SHA-256) and read-only (D-12).
-EXPECTED="$(cd "$ROOT/testdata" && find questrade/synthetic_activities/input questrade/synthetic_holdings questrade/synthetic_market wealthsimple/synthetic_activities/input \
+EXPECTED="$(cd "$ROOT/testdata" && find questrade/synthetic_activities/input questrade/synthetic_holdings questrade/synthetic_market questrade/synthetic_performance wealthsimple/synthetic_activities/input \
   \( -name '*.csv' -o -name '*.xlsx' \) -exec shasum -a 256 {} + | awk '{print $1}' | sort -u | tr '\n' ' ')"
 dc exec -T importer python - "$EXPECTED" <<'PY'
 import hashlib, pathlib, stat, sys
