@@ -140,16 +140,17 @@ in range (D-40); d_end is the last cash flow (a position closed early ends with 
   "<account> portfolio" (D-14).
 - Concentration: share of trailing-12-month net income by security (the issuer; a GIC's issuer is its bank); top 10.
 - Estimates (labelled "estimate"; open positions in self-directed accounts; provider per-share amounts by ex-date):
-  - payments per year n = count of ex-dates in (latest - 1 year, latest], rounded to the nearest of 1, 2, 4, 12 (a tie to the more frequent); no
-    estimate when latest < today - 1.5 x 365/n days;
+  - payments per year n = count of ex-dates in (latest - 1 year, latest], rounded to the nearest of 1, 2, 4, 12
+    (a tie to the more frequent); no estimate when latest < today - 1.5 x 365/n days;
   - forward income = quantity x latest amount x n, to CAD at the current rate; forward yield = forward income /
     market value; trailing yield = sum of amounts with ex-date in (today - 1 year, today] / current price (same
     currency);
   - yield on cost = forward income / book value CAD ("historical personal metric");
   - GIC: forward income = principal (book value) x rate while its maturity is after today;
   - schedule, next 12 months: ex-dates latest + k x 12/n months (k >= 1) up to today + 1 year (only those after
-    today), amount = quantity x latest amount; pay date = ex-date + median lag (the lower middle of an even count), where the lag of a past payment is
-    the days from the latest ex-date on or before it (at most 45 days); no lag known -> pay date null.
+    today), amount = quantity x latest amount; pay date = ex-date + median lag (the lower middle of an even
+    count), where the lag of a past payment is the days from the latest ex-date on or before it (at most 45
+    days); no lag known -> pay date null.
 
 ## Diversification (FR-11, D-9, D-10)
 - Weights by current market value in rc, filtered by scope.
