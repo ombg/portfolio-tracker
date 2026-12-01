@@ -8,6 +8,9 @@ Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
   accounts; buys count at the start of a day, sales and income at its end. `GET /api/securities/{id}/performance`.
   Golden fixture `synthetic/security_returns`. The money-weighted period of a position closed early ends with its
   sale.
+
+## ver-0.5.0 (2026-12-01)
+M5 Performance: AC-6 and AC-7 pass in the browser (Chromium, Firefox, WebKit).
 - E2E for performance (#34, AC-6, AC-7): `ac6-performance.spec.ts` with a sixth synthetic user per browser and
   `testdata/questrade/synthetic_performance` (numbers worked by hand in its README) on a recorded ETF with weekday
   closes: the dashboard's summaries, values, chart and return tables cell by cell, and isolation between users.
@@ -30,6 +33,7 @@ Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
   account's value, cash, external flows, income and fees per day from the ledger replay, closes carried forward,
   overrides, Bank of Canada rates, trade-price fallback for securities without a price). Golden fixtures
   `synthetic/twr_flows`, `synthetic/xirr`, `synthetic/daily_values`.
+- D-40 confirmed (Q-23); no open questions.
 
 ## ver-0.4.0 (2026-11-30)
 M4 Market data: AC-12 and AC-13 pass in the browser (Chromium, Firefox, WebKit).
