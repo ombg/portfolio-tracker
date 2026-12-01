@@ -37,7 +37,7 @@ func newCacheHarness(t *testing.T) *cacheHarness {
 	return h
 }
 
-// close stores a provider close written two minutes ago (recalc_mark_market waits a minute for writes in progress).
+// close stores a provider close written two minutes ago (recalc_mark_market waits 10 seconds for writes in progress).
 func (h *cacheHarness) close(sec uuid.UUID, day, price string) {
 	h.t.Helper()
 	h.exec(`INSERT INTO market.prices (security_id, kind, trade_date, observed_at, price, currency, source, fetched_at)
