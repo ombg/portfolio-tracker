@@ -1,0 +1,16 @@
+{
+  "_comment": "Synthetic (D-20). A deposits 1000, buys 10 S1 (CAD) and, after an FX conversion, 2 U1 (USD); moves 4 S1 to B (internal transfer, same day); withdraws 100 and pays a fee of 5. B receives a dividend and 3 S2 from an untracked account at the broker's value 90; S2 has no market price.",
+  "transactions": [
+    {"id": "t1", "account": "A", "type": "DEPOSIT", "date": "2025-03-03", "net_amount": "1000", "currency": "CAD"},
+    {"id": "t2", "account": "A", "type": "BUY", "date": "2025-03-03", "security": "S1", "quantity": "10", "price": "50", "commission": "1", "net_amount": "-501", "currency": "CAD"},
+    {"id": "t3", "account": "A", "type": "FX_CONVERSION", "date": "2025-03-04", "group": "fx1", "net_amount": "-280", "currency": "CAD"},
+    {"id": "t4", "account": "A", "type": "FX_CONVERSION", "date": "2025-03-04", "group": "fx1", "net_amount": "200", "currency": "USD"},
+    {"id": "t5", "account": "A", "type": "BUY", "date": "2025-03-04", "security": "U1", "quantity": "2", "price": "100", "net_amount": "-200", "currency": "USD"},
+    {"id": "t6", "account": "A", "type": "TRANSFER_OUT", "date": "2025-03-05", "security": "S1", "quantity": "-4", "net_amount": "0", "currency": "CAD", "group": "g1", "counterparty": "B"},
+    {"id": "t7", "account": "B", "type": "TRANSFER_IN", "date": "2025-03-05", "security": "S1", "quantity": "4", "net_amount": "0", "currency": "CAD", "group": "g1", "counterparty": "A"},
+    {"id": "t8", "account": "B", "type": "DIVIDEND", "date": "2025-03-06", "security": "S1", "net_amount": "4", "currency": "CAD"},
+    {"id": "t9", "account": "A", "type": "WITHDRAWAL", "date": "2025-03-07", "net_amount": "-100", "currency": "CAD"},
+    {"id": "t10", "account": "A", "type": "FEE", "date": "2025-03-07", "net_amount": "-5", "currency": "CAD"},
+    {"id": "t11", "account": "B", "type": "TRANSFER_IN", "date": "2025-03-10", "security": "S2", "quantity": "3", "gross_amount": "90", "net_amount": "0", "currency": "CAD"}
+  ]
+}

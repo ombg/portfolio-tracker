@@ -3,6 +3,12 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- Return calculations (#32, part of #31, D-40 proposed): `internal/returns` (time-weighted return chained daily,
+  money-weighted return by Newton-Raphson with bisection, in decimals; YTD, calendar years and since inception,
+  annualised only beyond a year; flags counted per day; "not available" with a reason) and `internal/daily` (each
+  account's value, cash, external flows, income and fees per day from the ledger replay, closes carried forward,
+  overrides, Bank of Canada rates, trade-price fallback for securities without a price). Golden fixtures
+  `synthetic/twr_flows`, `synthetic/xirr`, `synthetic/daily_values`.
 - E2E for market data (#30, AC-12, AC-13): `ac12-market-data.spec.ts` with a fifth synthetic user per browser,
   `testdata/questrade/synthetic_market` and recorded provider responses in `testdata/market/e2e` (now the e2e
   stack's fixture folder, separate from the market-data unit-test recordings): status card, valuation basis and
