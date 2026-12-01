@@ -1,0 +1,9 @@
+{
+  "_comment": "excel_example: the XIRR example of the spreadsheet documentation, 0.373362535. one_year: 1100/1000 - 1 = 0.1 over 365 days. loss: solved by bisection to 40 digits, -0.066108848962. same_day_summed: as one_year. one_flow and one_sign: not available (D-5). Tolerance 1e-6.",
+  "excel_example": {"rate": "0.373362535"},
+  "one_year": {"rate": "0.1"},
+  "loss": {"rate": "-0.066108848962"},
+  "same_day_summed": {"rate": "0.1"},
+  "one_flow": {"reason": "too_few_flows"},
+  "one_sign": {"reason": "one_sign"}
+}

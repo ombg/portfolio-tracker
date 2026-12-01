@@ -1,0 +1,15 @@
+{
+  "_comment": "Synthetic (D-20). Textbook cash flows from the investor's view (negative = paid in), annual rate (365-day years).",
+  "cases": {
+    "excel_example": [
+      {"date": "2008-01-01", "amount": "-10000"}, {"date": "2008-03-01", "amount": "2750"},
+      {"date": "2008-10-30", "amount": "4250"}, {"date": "2009-02-15", "amount": "3250"},
+      {"date": "2009-04-01", "amount": "2750"}
+    ],
+    "one_year": [{"date": "2021-01-01", "amount": "-1000"}, {"date": "2022-01-01", "amount": "1100"}],
+    "loss": [{"date": "2021-01-01", "amount": "-1000"}, {"date": "2021-07-01", "amount": "-1000"}, {"date": "2022-01-01", "amount": "1900"}],
+    "same_day_summed": [{"date": "2021-01-01", "amount": "-600"}, {"date": "2021-01-01", "amount": "-400"}, {"date": "2022-01-01", "amount": "1100"}],
+    "one_flow": [{"date": "2021-01-01", "amount": "-1000"}],
+    "one_sign": [{"date": "2021-01-01", "amount": "-1000"}, {"date": "2022-01-01", "amount": "-100"}]
+  }
+}

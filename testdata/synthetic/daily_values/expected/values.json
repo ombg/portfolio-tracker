@@ -1,0 +1,24 @@
+{
+  "_comment": "Worked by hand (calculations.md, Daily values). A 03-03: S1 10 x 50 = 500; cash 1000 - 501 = 499; flow +1000. 03-04: cash CAD 499 - 280 = 219, USD 200 - 200 = 0; S1 10 x 51 = 510, U1 2 x 100 x 1.41 = 282 -> 792. 03-05: S1 6 x 52 = 312, U1 2 x 101 x 1.42 = 286.84 -> 598.84; flow -4 x 52 = -208 (internal, the day's value). 03-06: U1 has no close, 03-05's 101 carried; same 598.84. 03-07: S1 override 55 wins over the close 53: 6 x 55 = 330, U1 2 x 102 x 1.43 = 291.72 -> 621.72; cash 219 - 100 - 5 = 114; flow -100; fees -5. 03-08, 03-09: weekend, carried. 03-10: S1 close 54 is newer than the override: 324; U1 102 (3 days old, not stale) x 1.44 x 2 = 293.76 -> 617.76. B 03-05: S1 4 x 52 = 208, flow +208 (A's -208 and B's +208 cancel for A+B). 03-06: dividend 4 -> cash 4, income 4. 03-07: 4 x 55 = 220. 03-10: 4 x 54 = 216 plus S2 3 x 30 (trade price 90 / 3, flag trade_price) = 306; flow +90 (the broker's value, D-23).",
+  "values": [
+    {"account": "A", "date": "2025-03-03", "market_value": "500", "cash": "499", "flow": "1000", "income": "0", "fees": "0", "flags": []},
+    {"account": "A", "date": "2025-03-04", "market_value": "792", "cash": "219", "flow": "0", "income": "0", "fees": "0", "flags": []},
+    {"account": "A", "date": "2025-03-05", "market_value": "598.84", "cash": "219", "flow": "-208", "income": "0", "fees": "0", "flags": []},
+    {"account": "A", "date": "2025-03-06", "market_value": "598.84", "cash": "219", "flow": "0", "income": "0", "fees": "0", "flags": []},
+    {"account": "A", "date": "2025-03-07", "market_value": "621.72", "cash": "114", "flow": "-100", "income": "0", "fees": "-5", "flags": []},
+    {"account": "A", "date": "2025-03-08", "market_value": "621.72", "cash": "114", "flow": "0", "income": "0", "fees": "0", "flags": []},
+    {"account": "A", "date": "2025-03-09", "market_value": "621.72", "cash": "114", "flow": "0", "income": "0", "fees": "0", "flags": []},
+    {"account": "A", "date": "2025-03-10", "market_value": "617.76", "cash": "114", "flow": "0", "income": "0", "fees": "0", "flags": []},
+    {"account": "B", "date": "2025-03-05", "market_value": "208", "cash": "0", "flow": "208", "income": "0", "fees": "0", "flags": []},
+    {"account": "B", "date": "2025-03-06", "market_value": "208", "cash": "4", "flow": "0", "income": "4", "fees": "0", "flags": []},
+    {"account": "B", "date": "2025-03-07", "market_value": "220", "cash": "4", "flow": "0", "income": "0", "fees": "0", "flags": []},
+    {"account": "B", "date": "2025-03-08", "market_value": "220", "cash": "4", "flow": "0", "income": "0", "fees": "0", "flags": []},
+    {"account": "B", "date": "2025-03-09", "market_value": "220", "cash": "4", "flow": "0", "income": "0", "fees": "0", "flags": []},
+    {"account": "B", "date": "2025-03-10", "market_value": "306", "cash": "4", "flow": "90", "income": "0", "fees": "0", "flags": ["trade_price"]}
+  ],
+  "positions": [
+    {"account": "A", "security": "S1", "date": "2025-03-07", "quantity": "6", "price": "55", "price_source": "override", "price_date": "2025-03-07", "override": "o1", "market_value": "330"},
+    {"account": "A", "security": "U1", "date": "2025-03-06", "quantity": "2", "price": "101", "price_source": "yahoo", "price_date": "2025-03-05", "fx_rate": "1.42", "fx_source": "boc", "market_value": "286.84"},
+    {"account": "B", "security": "S2", "date": "2025-03-10", "quantity": "3", "price": "30", "price_source": "trade", "price_date": "2025-03-10", "market_value": "90"}
+  ]
+}

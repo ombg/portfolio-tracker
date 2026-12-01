@@ -3,6 +3,12 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- Return calculations (#32, part of #31, D-40 proposed): `internal/returns` (time-weighted return chained daily,
+  money-weighted return by Newton-Raphson with bisection, in decimals; YTD, calendar years and since inception,
+  annualised only beyond a year; flags counted per day; "not available" with a reason) and `internal/daily` (each
+  account's value, cash, external flows, income and fees per day from the ledger replay, closes carried forward,
+  overrides, Bank of Canada rates, trade-price fallback for securities without a price). Golden fixtures
+  `synthetic/twr_flows`, `synthetic/xirr`, `synthetic/daily_values`.
 
 ## ver-0.4.0 (2026-11-30)
 M4 Market data: AC-12 and AC-13 pass in the browser (Chromium, Firefox, WebKit).

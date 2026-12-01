@@ -10,3 +10,8 @@ invented (D-20). Each folder holds `input/ledger.json` (rows as `v_ledger` gives
 - `internal_transfer`: in-kind and cash transfer between two tracked accounts (D-27); cost carried.
 - `untracked_transfer`: in kind out to and back from an untracked account at market value (D-23); a transfer in
   without a value.
+- `twr_flows`: a scope's daily values and flows (`input/days.json`) -> time-weighted and money-weighted returns per
+  period (D-4, D-5, D-40).
+- `xirr`: textbook cash flows with a known money-weighted rate.
+- `daily_values`: a ledger and market data (`input/market.json`) -> each account's daily value, cash, flows, income
+  and fees (D-13, D-40).

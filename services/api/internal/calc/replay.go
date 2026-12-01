@@ -161,7 +161,11 @@ type replay struct {
 func Replay(txs []Tx) Result { return ReplayWith(txs, Options{}) }
 
 // ReplayWith is Replay with market data for rates and closes (D-39).
-func ReplayWith(txs []Tx, opts Options) Result {
+func ReplayWith(txs []Tx, opts Options) Result { return ReplayDays(txs, opts, nil) }
+
+// ReplayDays is ReplayWith that also calls each with a copy of the state after the last row of every trade date, in
+// date order (the daily valuation, D-13, D-40). each may be nil.
+func ReplayDays(txs []Tx, opts Options, each func(day time.Time, state Result)) Result {
 	order := make([]*Tx, len(txs))
 	for i := range txs {
 		order[i] = &txs[i]
@@ -179,7 +183,12 @@ func ReplayWith(txs []Tx, opts Options) Result {
 			r.pool(t.GroupID).pendingOut++
 		}
 	}
-	for _, t := range order {
+	var day time.Time
+	for i, t := range order {
+		if each != nil && i > 0 && !t.TradeDate.Equal(day) {
+			each(day, r.snapshot())
+		}
+		day = t.TradeDate
 		if k := [2]string{t.AccountID, t.Currency}; !t.NetAmount.IsZero() { // in-kind rows move no cash
 			r.cash[k] = r.cash[k].Add(t.NetAmount)
 		}
@@ -199,7 +208,25 @@ func ReplayWith(txs []Tx, opts Options) Result {
 			r.apply(t)
 		}
 	}
+	if each != nil && len(order) > 0 {
+		each(day, r.snapshot())
+	}
 	return r.result()
+}
+
+// snapshot is result with every position copied, so later rows do not change it.
+func (r *replay) snapshot() Result {
+	out := r.result()
+	for i, p := range out.Positions {
+		cp := *p
+		cp.Flags = append([]Flag(nil), p.Flags...)
+		cp.Income = make(map[string]decimal.Decimal, len(p.Income))
+		for k, v := range p.Income {
+			cp.Income[k] = v
+		}
+		out.Positions[i] = &cp
+	}
+	return out
 }
 
 func (r *replay) pool(group string) *pool {

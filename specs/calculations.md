@@ -59,35 +59,64 @@ currency. When the broker provides `net_amount`, it is authoritative for cash.
 intraday (today); a ledger row's own broker rate wins over both (D-6). See `market-data.md` (Overrides). Missing price or FX: last known value
 carried forward with flag `stale_price` / `stale_fx`; if none ever known, value is NULL and shown as "No price".
 
+## Daily values (D-13, D-40)
+Per account and day, from the account's first ledger row to yesterday (America/Toronto), in `daily_values` and
+`daily_positions`; today is computed on read the same way with the current prices and rates. Code:
+`services/api/internal/daily` (pure), cache and worker in `services/api/internal/performance`.
+- Positions and cash are the replay's state after the day's last row (same order as above).
+- A position's price on day d: the newest of (provider close with trade date <= d, the user's price override with
+  date <= d); an override wins a tie (D-39). For today the newest provider price may be intraday. A price more than
+  5 days older than d flags `stale_price`. No close or override at all: the last trade price in the ledger on or
+  before d (BUY, SELL, DRIP price; TRANSFER gross value / quantity), source `trade`, flag `trade_price`; none at
+  all: the position is left out and the day is flagged `no_value`. GICs: 1.00 (D-26).
+- A currency's rate to CAD on day d: the newest of (Bank of Canada daily rate <= d, FX override <= d), override wins
+  a tie; more than 7 days old flags `stale_fx`; none at all leaves the position or cash out with flag `fx_missing`.
+  For today the newest provider rate may be intraday.
+- `market_value_rc` = sum of quantity x price x rate over the valued positions; `cash_rc` = each currency's balance x
+  its rate. `V_d = market_value_rc + cash_rc`. A position with `negative_holding` is left out (flag kept).
+- Flows of the account on day d, `F_d` (CAD): DEPOSIT, WITHDRAWAL and GRANT at `net_amount`; TRANSFER_IN (+) and
+  TRANSFER_OUT (-) at their cash `net_amount` plus, in kind, the broker's value (`gross_amount`, D-23), else the
+  shares' value on d as above. Both legs of an internal transfer (counterparty set) use the shares' value on d, so
+  the legs cancel in a scope holding both accounts on the same day (D-4, D-27). A receiving leg dated before its
+  giving leg counts on the giving leg's day, when the replay moves the shares. Opening positions are TRANSFER_IN
+  rows and so flows (D-24). Rows are converted with their broker rate, else the rate of their day.
+- `income_rc` (DIVIDEND, DISTRIBUTION, INTEREST, WITHHOLDING_TAX net) and `fees_rc` (FEE net) are recorded for
+  display; they are already in cash and are not flows (D-21).
+- A scope's day is the sum over its accounts; its flags are the union.
+
 ## Time-weighted return (FR-9, D-4)
-Per day d, for the scope's accounts:
-- `V_d` = market value + cash at end of day, in rc.
-- `F_d` = external flows on day d (DEPOSIT +, WITHDRAWAL -, GRANT +, transfers crossing the scope boundary +/-).
+For a scope and a period [start, end] of days:
 
 ```
-r_d  = V_d / (V_{d-1} + F_d) - 1
+r_d  = V_d / (V_{d-1} + F_d) - 1          (flows at the start of the day)
 TWR  = prod_{d in period} (1 + r_d) - 1
 annualised (period > 365 days) = (1 + TWR)^(365 / days) - 1
 ```
 
-- Days where `V_{d-1} + F_d = 0` are skipped (no capital at work).
-- In-kind transfers crossing the scope boundary are flows at the broker-reported value, else at market value.
-- FEE rows (including subscription fees and refunds) are not flows; they reduce return (D-21).
-- Weekends/holidays: value carried forward; r_d = 0 unless FX moves.
-- Periods: YTD, each completed calendar year, since inception (first day with capital).
-- Per security: V_d = position market value + income received that day, F_d = buys (+) and sells (-) at trade value;
-  only days with qty > 0.
-- Any day in the period with a flag -> the result carries `data_quality: degraded` and the list of flags.
+- `V_{start-1}` is the value at the end of the day before the period (0 before inception).
+- Days where `V_{d-1} + F_d <= 0` are skipped (no capital at work).
+- Weekends and holidays carry prices forward; r_d = 0 unless an FX rate moves.
+- Periods: YTD (from 1 January, or inception), each completed calendar year with capital, since inception (from the
+  first day with capital). Since inception is annualised when longer than 365 days, and labelled.
+- Not available (with the reason) when the period has no day with capital.
+- Each factor is rounded to 16 decimal places; results to 1e-6 are exact for the golden fixtures.
+- Any day in the period with a flag -> `data_quality: degraded` with each flag and its number of days (D-40).
+- Per security (D-4): V_d = position value + income received that day, F_d = buys (+) and sells (-) at trade value;
+  only days with qty > 0. Follows on the security page (D-40).
 
 ## Money-weighted return (FR-9, D-5)
-Flows: external flows of the scope (deposits negative from the investor's view) plus `V_end` as final positive flow
-(and `-V_start` as first flow for a period that starts after inception). Solve
+Cash flows from the investor's view: `-V_{start-1}` on the first day of a period that starts after inception, `-F_d`
+for every day with a flow, `+V_end` on the last day. Solve
 
 ```
 sum_i CF_i / (1 + r)^((d_i - d_0) / 365) = 0
 ```
 
-Newton-Raphson from r=0.1, bisection fallback on [-0.9999, 10]. Not available if fewer than 2 flows or no root.
+Newton-Raphson from r=0.1, bisection fallback on [-0.9999, 10], in decimals to 1e-10. Not available if there are
+fewer than 2 flows, all flows have one sign, or there is no root. Since inception and longer than 365 days the
+annual rate r is reported (labelled annualised); otherwise the period's own return R, solved the same way with the
+times as fractions of the period, `sum_i CF_i / (1 + R)^((d_i - d_0) / (d_end - d_0)) = 0`, so a short period stays
+in range (D-40).
 
 ## Income (FR-10)
 - Paid income: DIVIDEND, DISTRIBUTION, INTEREST rows (incl. GIC interest and securities-lending payments);
