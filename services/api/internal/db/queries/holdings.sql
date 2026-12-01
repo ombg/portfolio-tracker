@@ -36,3 +36,33 @@ FROM core.v_ledger l
 LEFT JOIN imports.source_files f ON f.id = l.source_file_id
 WHERE l.security_id = @security_id
 ORDER BY l.trade_date, l.imported_at, l.source_row_no NULLS LAST, l.id;
+
+-- name: LatestPrices :many
+-- The newest provider price of each given security (market data is global; the caller passes its own ids).
+SELECT DISTINCT ON (p.security_id) p.security_id, p.price, p.currency, p.observed_at, p.source, p.kind
+FROM market.prices p
+WHERE p.security_id = ANY(@security_ids::uuid[])
+ORDER BY p.security_id, p.observed_at DESC;
+
+-- name: DailyRatesToCAD :many
+-- Bank of Canada daily rates to CAD, for rows without a broker rate (D-6, D-39). A few thousand rows at most.
+SELECT r.base, r.rate_date, r.rate, r.source
+FROM market.fx_rates r
+WHERE r.kind = 'daily' AND r.quote = 'CAD'
+ORDER BY r.base, r.rate_date;
+
+-- name: LatestRatesToCAD :many
+-- The newest rate to CAD per currency, intraday or daily, for current values.
+SELECT DISTINCT ON (r.base) r.base, r.rate, r.source, r.observed_at, r.kind
+FROM market.fx_rates r
+WHERE r.quote = 'CAD'
+ORDER BY r.base, r.observed_at DESC;
+
+-- name: CloseOnOrBefore :one
+-- A security's close on a day, or the last one in the week before (a weekend or holiday transfer).
+SELECT p.price, p.currency, p.trade_date
+FROM market.prices p
+WHERE p.security_id = sqlc.arg(security_id) AND p.kind = 'close'
+  AND p.trade_date BETWEEN sqlc.arg(day)::date - 6 AND sqlc.arg(day)::date
+ORDER BY p.trade_date DESC
+LIMIT 1;

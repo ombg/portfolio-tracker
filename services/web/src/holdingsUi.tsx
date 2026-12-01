@@ -1,6 +1,7 @@
 // Shared pieces of the holdings and security pages (D-38): unknown values and flags are visible conditions, never 0.
-import type { HeldSecurity, PositionFlag } from "./api";
-import { money, unitCost } from "./format";
+import type { HeldSecurity, MarketValueReason, PositionFlag, Valuation } from "./api";
+import { money, percent, trim, unitCost } from "./format";
+import { formatTime } from "./ImportsPage";
 import { href } from "./route";
 
 export const FLAGS: Record<string, { label: string; explain: string }> = {
@@ -13,14 +14,14 @@ export const FLAGS: Record<string, { label: string; explain: string }> = {
   fx_missing: {
     label: "FX rate missing",
     explain:
-      "A USD amount has no exchange rate in the export, so its CAD value is unknown. " +
-      "Market data (M4) adds Bank of Canada rates.",
+      "A USD amount has no exchange rate in the export and no Bank of Canada rate is stored for its date yet, " +
+      "so its CAD value is unknown. An FX override on the Market data page fills it.",
   },
   cost_unknown: {
     label: "Cost unknown",
     explain:
-      "Shares arrived without a value (a transfer in), so their cost is unknown. " +
-      "Market data (M4) values them on the transfer date.",
+      "Shares arrived without a value (a transfer in) and there is no close for that day yet, so their cost is " +
+      "unknown. A price override for the transfer date fills it.",
   },
   estimated_cost: {
     label: "Estimated cost",
@@ -75,15 +76,69 @@ export function UnitCost({ value, currency, held = true }: { value: string | nul
   );
 }
 
-/** Market value until M4: "No price", with the reason on hover; nothing for a closed position. */
-export function MarketValue({ value, reason }: { value: string | null; reason: string }) {
-  if (value !== null) return <>{money(value)}</>;
+const REASON_TEXT: Record<Exclude<MarketValueReason, "">, { label: string; explain: string }> = {
+  no_price: { label: "No price", explain: "The provider has no price for this security yet; it is left out of totals." },
+  no_fx: { label: "No FX rate", explain: "There is no rate to CAD for its price currency yet; it is left out of totals." },
+  missing_history: {
+    label: "Missing history",
+    explain: "More shares left than the ledger holds, so the position is not valued until the history is complete.",
+  },
+};
+
+/** Where a market value comes from (NFR-2, FR-6): price, source and time, and the FX rate used. */
+export function basisText(v: Valuation): string {
+  let price: string;
+  if (v.price_source === "principal") price = "valued at principal (GIC)";
+  else if (v.price_override)
+    price = `price ${trim(v.price)} ${v.price_currency} from your override of ${v.price_override.date} ` +
+      `("${v.price_override.reason}")` + (v.stale ? " (stale)" : "");
+  else
+    price = `price ${trim(v.price)} ${v.price_currency} from ${v.price_source}` +
+      (v.price_observed_at ? ` at ${formatTime(v.price_observed_at)}` : "") +
+      (v.stale ? " (stale)" : "");
+  let fx = "";
+  if (v.fx_rate && v.fx_override)
+    fx = `; FX ${trim(v.fx_rate)} ${v.price_currency}/CAD from your override of ${v.fx_override.date} ` +
+      `("${v.fx_override.reason}")`;
+  else if (v.fx_rate)
+    fx = `; FX ${trim(v.fx_rate)} ${v.price_currency}/CAD from ${v.fx_source}` +
+      (v.fx_observed_at ? ` at ${formatTime(v.fx_observed_at)}` : "");
+  return price + fx;
+}
+
+/** Whether a value rests on one of the user's overrides (shown as "Override", rule 5). */
+export function isOverride(v: Valuation | null): boolean {
+  return !!v && (v.price_override !== null || v.fx_override !== null);
+}
+
+/** A market value in CAD with its basis on hover; amber and tagged when stale; the reason when there is none. */
+export function MarketValue(props: { value: string | null; reason: MarketValueReason; valuation: Valuation | null }) {
+  const { value, reason, valuation } = props;
+  if (value !== null) {
+    const stale = valuation?.stale === true;
+    return (
+      <span className={stale ? "unknown" : undefined} title={valuation ? basisText(valuation) : undefined}>
+        {money(value)}
+        {isOverride(valuation) && <span className="tag">Override</span>}
+        {stale && <span className="tag flag">Stale</span>}
+      </span>
+    );
+  }
   if (!reason) return <span className="sub">–</span>;
   return (
-    <span className="unknown" title="Market data arrives with M4; values without a price are left out of totals.">
-      No price
+    <span className="unknown" title={REASON_TEXT[reason].explain}>
+      {REASON_TEXT[reason].label}
     </span>
   );
+}
+
+/** Unrealized gain: only where a market value exists; "–" otherwise (the market value cell says why). */
+export function Unrealized({ value }: { value: string | null }) {
+  return value === null ? <span className="sub">–</span> : <>{money(value)}</>;
+}
+
+export function Weight({ value }: { value: string | null }) {
+  return value === null ? <span className="sub">–</span> : <>{percent(value)}</>;
 }
 
 export function securityLabel(s: HeldSecurity): string {

@@ -226,6 +226,29 @@ export interface PositionFlag {
   transaction_id: string;
 }
 
+/** The override a value comes from (FR-5): its id, day and the user's reason. */
+export interface OverrideRef {
+  id: string;
+  date: string;
+  reason: string;
+}
+
+export interface Valuation {
+  price: string;
+  price_currency: string;
+  price_source: string; // yahoo | override | principal
+  price_kind: string; // intraday | close | principal
+  price_observed_at: string | null;
+  price_override: OverrideRef | null;
+  stale: boolean | null; // null: market-data could not say
+  fx_rate: string | null;
+  fx_source?: string;
+  fx_observed_at: string | null;
+  fx_override: OverrideRef | null;
+}
+
+export type MarketValueReason = "" | "no_price" | "no_fx" | "missing_history";
+
 export interface Position {
   security: HeldSecurity;
   quantity: string;
@@ -239,7 +262,10 @@ export interface Position {
   income: Money[];
   income_cad: string | null;
   market_value: string | null;
-  market_value_reason: string;
+  market_value_reason: MarketValueReason;
+  unrealized_gain_cad: string | null;
+  weight: string | null;
+  valuation: Valuation | null;
   flags: PositionFlag[];
   open: boolean;
 }
@@ -270,6 +296,11 @@ export interface CombinedPosition {
   book_value_cad: string | null;
   realized_gain_cad: string | null;
   income_cad: string | null;
+  market_value: string | null;
+  market_value_reason: MarketValueReason;
+  unrealized_gain_cad: string | null;
+  weight: string | null;
+  valuation: Valuation | null;
   accounts: number;
   flags: string[];
   open: boolean;
@@ -298,6 +329,7 @@ export interface HoldingsReport {
     realized_gain_cad: Total;
     income_cad: Total;
     market_value: Total;
+    unrealized_gain_cad: Total;
     cash: Money[];
   };
 }
@@ -315,6 +347,8 @@ export interface LedgerRow {
   net_amount: string;
   currency: string;
   fx_rate_to_cad: string | null;
+  fx_rate: string | null; // the rate the row is converted with
+  fx_source?: "broker" | "boc" | "override";
   origin: "import" | "manual" | "opening_balance";
   corrected: boolean;
   source: { file_id: string | null; file_name: string | null; row_no: number | null; import_id: string | null };
@@ -327,6 +361,54 @@ export interface SecurityDetail {
   combined: CombinedPosition | null;
   excluded: ExcludedAccount[];
   transactions: LedgerRow[];
+}
+
+// Market data status (FR-6, AC-12, D-39), seen through the caller's securities.
+export type MarketState = "success" | "partial" | "failed" | "stale" | "off" | "unavailable" | "never";
+
+export interface MarketRun {
+  kind: "intraday" | "close" | "backfill";
+  started_at: string | null;
+  finished_at: string | null;
+  status: "running" | "success" | "partial" | "failed";
+  errors: Record<string, string>;
+}
+
+export interface MarketStatus {
+  state: MarketState;
+  provider: string | null;
+  market_open: boolean | null;
+  last_close_date: string | null;
+  last_success_at: string | null;
+  last_run_at: string | null;
+  last_run_status: string | null;
+  next_run_at: string | null;
+  stale: { security: HeldSecurity; price: string; currency: string; observed_at: string; source: string }[];
+  unpriced: HeldSecurity[];
+  runs: MarketRun[];
+}
+
+// Price and FX overrides (FR-5, AC-13): removing one supersedes it; the row stays with superseded_at.
+export interface PriceOverride {
+  id: string;
+  security: { id: string; symbol: string | null; name: string };
+  date: string;
+  price: string;
+  currency: string;
+  reason: string;
+  created_at: string;
+  superseded_at: string | null;
+}
+
+export interface FXOverride {
+  id: string;
+  base: string;
+  quote: string;
+  date: string;
+  rate: string;
+  reason: string;
+  created_at: string;
+  superseded_at: string | null;
 }
 
 export const api = {
@@ -352,6 +434,19 @@ export const api = {
     request<{ import: ImportSummary; result: CommitResult }>("POST", `/api/imports/${id}/commit`),
   holdings: (scope: string) => request<HoldingsReport>("GET", `/api/holdings?scope=${encodeURIComponent(scope)}`),
   security: (id: string) => request<SecurityDetail>("GET", `/api/securities/${id}`),
+  marketStatus: () => request<MarketStatus>("GET", "/api/market/status"),
+  priceOverrides: (securityId?: string) =>
+    request<{ overrides: PriceOverride[] }>(
+      "GET",
+      `/api/overrides/prices${securityId ? `?security_id=${encodeURIComponent(securityId)}` : ""}`,
+    ).then((r) => r.overrides),
+  createPriceOverride: (input: { security_id: string; date: string; price: string; reason: string }) =>
+    request<PriceOverride>("POST", "/api/overrides/prices", input),
+  removePriceOverride: (id: string) => request<void>("DELETE", `/api/overrides/prices/${id}`),
+  fxOverrides: () => request<{ overrides: FXOverride[] }>("GET", "/api/overrides/fx").then((r) => r.overrides),
+  createFXOverride: (input: { base: string; date: string; rate: string; reason: string }) =>
+    request<FXOverride>("POST", "/api/overrides/fx", input),
+  removeFXOverride: (id: string) => request<void>("DELETE", `/api/overrides/fx/${id}`),
 };
 
 export const TYPE_LABELS: Record<AccountType, string> = {

@@ -2,6 +2,49 @@
 
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
+## Unreleased
+
+## ver-0.4.0 (2026-11-30)
+M4 Market data: AC-12 and AC-13 pass in the browser (Chromium, Firefox, WebKit).
+- E2E for market data (#30, AC-12, AC-13): `ac12-market-data.spec.ts` with a fifth synthetic user per browser,
+  `testdata/questrade/synthetic_market` and recorded provider responses in `testdata/market/e2e` (now the e2e
+  stack's fixture folder, separate from the market-data unit-test recordings): status card, valuation basis and
+  timestamps, stale and unpriced lists, price and FX overrides added and removed, isolation between users.
+- Price and FX overrides (#29, FR-5, AC-13, D-39): a price override (security, day, price, reason) on the security
+  page and an FX override (currency, day, rate to CAD, reason) on the Market data page, which lists both with
+  Remove. An override is that day's close or rate for the user only; it is the current value while it is at least
+  as recent as the provider's newest, replaces the Bank of Canada rate of its day (a row's broker rate still wins)
+  and values an in-kind transfer without a close. Values that use one are tagged "Override" and their basis names
+  the day and reason. Removing one supersedes it (the row stays, NFR-3) and the provider value returns. A held
+  security with a price override is no longer "without a price". `GET/POST /api/overrides/prices`,
+  `DELETE /api/overrides/prices/{id}`, the same under `/api/overrides/fx`; migration 000007.
+- Market values (#28, D-39): holdings and the security page show market value in CAD, unrealized gain and weight,
+  each value with its basis on hover (price, source, time; FX rate, source, time), amber and tagged when stale; a
+  position without a value says why (no price, no FX rate, missing history); GICs at principal. Totals count what
+  they leave out. USD rows without a broker rate take the Bank of Canada rate of their date, and in-kind transfers
+  without a value take that day's close (labelled estimated cost), so M3's unknown CAD values and costs fill in. The
+  page is wider (1360 px) for the extra columns.
+- Market data status (#28, FR-6, AC-12): `GET /api/market/status` and a status card on Holdings and on the new
+  Market data page (nav "Market data"): Up to date, Partial, Failed, Stale, turned off, not reachable or no run yet;
+  last successful refresh, market open or "Market closed - last close <date>", next refresh, and the caller's stale
+  and unpriced holdings; recent runs with the caller's failed symbols only (other users' tickers never show).
+- market-data runs in the stack (#27, D-3, D-39): 30-minute intraday refreshes 09:30-16:30 America/Toronto and a
+  17:15 close snapshot on TSX or NYSE trading days, history backfill from each security's first trade date (also
+  requested by portfolio-api after a commit), Bank of Canada rates from the first foreign-currency row, one
+  `market.refresh_runs` row per run (success, partial, failed), catch-up after a restart. Migration 000006: the
+  `market` tables and the `pt_market` role, which reads holdings only through `market.universe()` and
+  `market.fx_start()` (no users, no quantities). Compose: an internal `backend` network for every service; only
+  market-data also reaches the internet. `make e2e` runs it on recorded responses with a fixed clock.
+- `.env` needs `MARKET_DB_PASSWORD` (at least 24 characters, see `.env.example`); `MARKET_DATA_PROVIDER=off` turns
+  provider requests off.
+- D-39 confirmed (Q-22): market data in M4.
+- market-data service (`services/market-data`, #26): Yahoo chart API (latest quotes, daily history with dividends
+  and splits, intraday FX) and Bank of Canada daily rates, as decimals parsed from the JSON text; Yahoo's
+  split-adjusted closes turned back into the prices of the shares as held; retries with backoff; per-symbol failures
+  so a run can be Partial; TSX and NYSE trading calendars and the stale rule (D-3). Tests replay recorded responses
+  (`testdata/market/recorded`) without network (`make market-data-test`, part of `make test`); `make market-probe`
+  checks the live providers by hand.
+
 ## ver-0.3.0 (2026-11-27)
 M3 Holdings & cash: AC-8 passes in the browser (Chromium, Firefox, WebKit).
 - Playwright acceptance tests for holdings (`ac8-holdings.spec.ts`, #25): AC-8 with the new synthetic export

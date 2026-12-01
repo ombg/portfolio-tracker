@@ -25,8 +25,8 @@ UPDATE `transactions` or `transaction_corrections` (D-7); a database test guards
 | security_aliases (U nullable) | security_id, broker_id, alias, user_id | broker codes; `user_id` NULL = global (owner-maintained, readable by all), else visible to and written by that user only; unique per (user, broker, alias) |
 | sector_map | provider, provider_sector, gics_sector | D-9 |
 | security_overrides (U) | id, user_id, security_id, field, value, reason, created_at, superseded_at | sector, industry, region, exposure_region, asset_class, name... (FR-5) |
-| price_overrides (U) | user_id, security_id, date, close, reason, created_at | FR-5 |
-| fx_overrides (U) | user_id, base, quote, date, rate, reason, created_at | FR-5 |
+| price_overrides (U) | id, user_id, security_id, price_date, price, currency, reason, created_at, superseded_at | FR-5, D-39: the user's close of a day in the security's trading currency; never deleted, removal sets `superseded_at`; one active per (user, security, day), a new one supersedes it |
+| fx_overrides (U) | id, user_id, base, quote, rate_date, rate, reason, created_at, superseded_at | FR-5, D-39: rate of one `base` in CAD (`quote` = CAD only until M5); same lifecycle as price_overrides |
 | transactions (U) | id, user_id, account_id, type, trade_date, settle_date, record_date NULL, security_id NULL, quantity, split_ratio NULL, price, commission, gross_amount, net_amount, currency, fx_rate_to_cad NULL, fx_source, withholding_tax, related_id NULL, link_basis NULL, group_id NULL, transfer_status NULL, counterparty_account_id NULL, origin (`import`,`manual`,`opening_balance`), source_file_id NULL, source_row_no NULL, natural_key, raw jsonb, imported_at, import_batch_id NULL | immutable (D-7); source fields required when origin = import; one row per staged row (unique batch + row no); `withholding_tax` on a dividend = tax attributed to it (D-37) |
 | transaction_corrections (U) | id, user_id, transaction_id, field, old_value jsonb, new_value jsonb, reason, created_at | latest row per field wins; JSON null clears a field; void = field `voided` (`true`/`false`); also records automatic links of late transfer legs (D-35) |
 | allocation_targets (U) | user_id, portfolio_id, dimension (`sector`,`region`,`asset_class`,`currency`), bucket, target_pct | FR-11 |
@@ -95,12 +95,20 @@ FEE rows may be negative (fee refunds, D-21).
 A `skipped` row for an untracked account holds `{"untracked_account": {number, account_type, proposed_type,
 proposed_management}}` instead, plus `proposed_base_currency` for Wealthsimple (D-22). Error rows that could not be mapped at all have `normalized = null`.
 
-## market schema (owner: market-data)
+## market schema (owner: market-data, role `pt_market`, D-39)
+
+Global facts about listings: no `user_id`, no RLS. pt_market writes them; pt_app reads them. Migration 000006.
 
 | Table | Columns | Notes |
 | --- | --- | --- |
-| prices | security_id, observed_at, trade_date, price, kind (`intraday`,`close`), source | intraday kept 7 days, closes forever |
-| fx_rates | base, quote, observed_at, rate_date, rate, kind, source | BoC daily + Yahoo intraday |
-| refresh_runs | id, started_at, finished_at, status (`success`,`partial`,`failed`), symbols_ok, symbols_failed, errors jsonb, next_run_at | FR-6 status |
-| provider_metadata | security_id, source, fetched_at, payload jsonb | sector, industry, country, dividends |
-| dividend_events | security_id, ex_date, pay_date, amount, currency, source | estimated income schedule |
+| prices | security_id, kind (`intraday`,`close`), trade_date, observed_at, price, currency, source, fetched_at | per share as held that day (split adjustment undone); one close per security, day and source; intraday kept 7 days, closes forever |
+| fx_rates | base, quote, kind (`intraday`,`daily`), rate_date, observed_at, rate, source, fetched_at | BoC daily (one per day and source) + Yahoo intraday |
+| dividend_events | security_id, ex_date, amount, currency, source, fetched_at | per share as held on the ex-date; estimated income schedule (M6) |
+| split_events | security_id, day, ratio, source, fetched_at | new shares per old share |
+| refresh_runs | id, kind (`intraday`,`close`,`backfill`), started_at, finished_at, status (`running`,`success`,`partial`,`failed`), symbols_ok, symbols_failed, errors jsonb, next_run_at | FR-6 status; errors keyed by provider symbol |
+| backfills | security_id, from_date, through_date, fetched_at, error | how far each security's history was fetched |
+
+Functions (`SECURITY DEFINER`, executable by pt_market only): `market.universe()` -> security_id, symbol, exchange,
+trading_currency, first_trade_date, held (GICs excluded); `market.fx_start()` -> currency, first_date. Neither
+returns a user id, account or quantity.
+`provider_metadata` (sector, industry, country from Yahoo's quoteSummary) arrives with M7, where it is used.

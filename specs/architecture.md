@@ -22,12 +22,14 @@ browser --HTTPS--> web (Caddy + React SPA)
 | web | TypeScript, React, Vite, TanStack Query, Apache ECharts; Caddy | none | SPA; Caddy serves static files and reverse-proxies `/api` to portfolio-api |
 | portfolio-api | Go 1.23+, chi, pgx v5 + sqlc, golang-migrate, shopspring/decimal | users, sessions, portfolios, accounts, transactions, corrections, overrides, targets, snapshots, daily_* caches | Auth, REST API, ledger, every calculation (holdings, average cost, TWR, XIRR, income, allocation), valuation cache job, migrations |
 | importer | Python 3.12, FastAPI, pandas, openpyxl, pydantic | source_files, import_batches, import_rows | Parse broker files, map to normalized rows, validate, stage for preview; never writes the ledger directly |
-| market-data | Python 3.12, yfinance, httpx, APScheduler | prices, fx_rates, refresh_runs, provider security metadata | 30-minute refresh, history backfill, metadata and dividend data |
+| market-data | Python 3.12, httpx (Yahoo chart API, Bank of Canada Valet) | prices, fx_rates, refresh_runs, provider security metadata | 30-minute refresh, history backfill, metadata and dividend data |
 | db | PostgreSQL 16 | all | Single database, one schema per owner (`core`, `imports`, `market`) |
 
 ### Rules
 - **Only portfolio-api is reachable from the browser** (through Caddy). importer and market-data listen on the
   internal Docker network only and require a shared service token (`X-Service-Token`).
+- **Only market-data reaches the internet** (D-39). Compose puts every service on `backend` (`internal: true`, no
+  route out); market-data alone also joins `egress`, and web alone joins `edge` to publish its port on 127.0.0.1.
 - **Table ownership**: a service writes only its own schema. Others read via views or ask the owner over HTTP.
   The ledger (`core.transactions`) is written only by portfolio-api.
 - **Migrations** for all schemas live in `db/migrations` and are applied by portfolio-api at start-up.
@@ -108,6 +110,45 @@ M3 screens (D-38; routes `#/holdings`, `#/securities/<id>`; nav gains "Holdings"
   quantity, price, amount, currency, and its source: file and row, linking to the import, or "manual"/"opening
   balance"), so each number on the page can be traced (rule 5). Corrected rows are marked.
 
+M4 screens (D-39; route `#/market`, nav gains "Market data"):
+- Status card on Holdings and on the Market data page (AC-12): the state ("Up to date", "Partial: some prices could
+  not be refreshed", "Refresh failed", "Some prices are stale", "Market data is turned off", "Market data service is
+  not reachable", "No refresh has run yet"), last successful refresh, "Open" or "Market closed - last close <date>",
+  next scheduled refresh, and how many held securities are stale or without a price, with a link to the details.
+  Refreshed every minute.
+- Market data page: the status card, recent runs (time, status, symbols ok and failed with the provider's error),
+  securities without a price or with a stale one, the user's active price overrides (remove; added on the security
+  page) and FX overrides (add, remove, removed ones listed).
+- Holdings and security pages: market value, unrealized gain and weight; each market value shows its basis on hover
+  and on the security page (price, source, time; FX rate, source, time), amber when stale, "Override" when it is one.
+- Security page (not for GICs): "Override price" (date, price, reason) and the list of this security's overrides,
+  removed ones included with their time.
+
+### Market API (FR-6, FR-5, D-39)
+- `GET /api/market/status` -> `{state, provider, market_open, last_close_date, last_success_at, last_run_at,
+  last_run_status, next_run_at, stale[], unpriced[], runs[]}`, from market-data's `/internal/status` seen through the
+  caller's securities. A run covers every user's securities, so each run keeps only the errors of the caller's
+  provider symbols and takes its status from them (another user's tickers never show, FR-1); a run that refreshed
+  nothing, or failed inside market-data, is failed for everyone. `stale`: the caller's open positions whose newest
+  price is older than market-data's `stale_before` for their exchange (D-3); `unpriced`: open positions with no price
+  at all (GICs excluded, D-26). `state`: `off` (provider off), `unavailable` (market-data did not answer), `never`
+  (no scheduled run yet), else `failed` or `partial` from the latest intraday/close run (also `partial` while a held
+  security has no price), else `stale` when any price is stale, else `success`. Never shown as success otherwise
+  (NFR-4).
+- `GET/POST /api/overrides/prices`, `DELETE /api/overrides/prices/{id}`; the same for `/api/overrides/fx`.
+  A POST needs a reason; a DELETE supersedes (the row stays, NFR-3). RLS per user (#29).
+  - `GET /api/overrides/prices[?security_id=]` -> `{overrides: [{id, security {id, symbol, name}, date, price,
+    currency, reason, created_at, superseded_at}]}`, active first, newest day first, removed ones included.
+  - `POST /api/overrides/prices` `{security_id, date, price, reason}` -> 201 with the override. 422
+    `validation_failed` with `field`: `security_id` (not in the caller's ledger, or a GIC), `date` (not a date, or
+    after today in America/Toronto), `price` (missing, not > 0, too large), `reason` (blank or over 500 characters).
+  - `GET /api/overrides/fx` -> `{overrides: [{id, base, quote, date, rate, reason, created_at, superseded_at}]}`;
+    `POST /api/overrides/fx` `{base, quote?, date, rate, reason}`: `base` a known currency other than CAD, `quote`
+    CAD if given.
+  - `DELETE .../{id}` -> 204; 404 `not_found` for a missing, already removed or another user's override.
+  - Holdings `valuation` gains `price_override` and `fx_override` (`{id, date, reason}` or null); `price_source`
+    and `fx_source` are `override` then, and a ledger row's `fx_source` can be `override`.
+
 ### Holdings API (FR-7, D-38)
 Both routes need a session; the request runs in `WithUser`, so RLS limits ledger and accounts to the user. The whole
 ledger is replayed (`internal/calc`) and then cut to the scope, because carried cost crosses accounts. Decimals are
@@ -119,19 +160,22 @@ JSON strings; an unknown value is `null` with a flag or reason, never 0 (NFR-4).
     archived accounts only when they have ledger rows. A position: `security` (id, symbol, exchange, name, type,
     trading_currency; symbol null for a GIC), `quantity`, `book_currency`, `avg_cost`, `book_value`, `avg_cost_cad`,
     `book_value_cad`, `realized_gain`, `realized_gain_cad`, `income[]` (per currency), `income_cad`, `market_value`
-    (null until M4) with `market_value_reason` (`no_price`; empty for a closed position), `flags[]` (`{code, date,
-    transaction_id}`), `open`. Listed securities first, by symbol.
+    (CAD now, D-39) with `market_value_reason` (`no_price`, `no_fx`, `missing_history`; empty when valued or closed),
+    `unrealized_gain_cad`, `weight`, `valuation` (price, currency, source, kind, observed_at, stale, fx rate, source,
+    observed_at), `flags[]` (`{code, date, transaction_id}`), `open`. Listed securities first, by symbol.
   - `securities[]`: per security across the scope's self-directed accounts: `quantity`, `book_currency` and native
     `avg_cost`/`book_value` only when every account keeps the same book currency, `avg_cost_cad` (informational,
-    FR-8), `book_value_cad`, `realized_gain_cad`, `income_cad`, `accounts`, `flags[]` (codes), `open`.
+    FR-8), `book_value_cad`, `realized_gain_cad`, `income_cad`, `market_value`, `market_value_reason`,
+    `unrealized_gain_cad`, `weight`, `valuation`, `accounts`, `flags[]` (codes), `open`.
   - `excluded[]`: accounts left out of `securities` (`managed_account`, D-14).
-  - `totals`: `book_value_cad` (open positions), `realized_gain_cad`, `income_cad`, `market_value` (with reason
-    `no_price`), each `{amount, excludes}` where `excludes` counts the positions whose value is unknown; and `cash[]`
-    per currency.
+  - `totals`: `book_value_cad`, `market_value`, `unrealized_gain_cad` (open positions), `realized_gain_cad`,
+    `income_cad`, each `{amount, excludes}` where `excludes` counts the positions whose value is unknown (market value
+    adds reason `no_price` when it excludes any); and `cash[]` per currency.
 - `GET /api/securities/{id}` -> `{security, symbols[], positions[], combined, excluded[], transactions[]}`: every
   symbol period; the user's position per account (managed accounts included, and named in `excluded` for the
   combined line); every `v_ledger` row of the security with `origin`, `corrected` and `source` (file id and name,
-  row number, import id; null for manual and opening rows). A security the user has no ledger row of answers 404
+  row number, import id; null for manual and opening rows) and the rate it is converted with (`fx_rate`,
+  `fx_source` broker or boc). A security the user has no ledger row of answers 404
   like a missing one: the security master is global, positions are not.
 
 ### Accounts (FR-2, D-2, D-14)
@@ -245,7 +289,7 @@ db/migrations/            SQL migrations (golang-migrate)
 services/web/             React app + Caddyfile
 services/api/             Go module (cmd/api, cmd/ptctl, internal/...)
 services/importer/        Python package (parsers/questrade.py, parsers/wealthsimple.py)
-services/market-data/     Python package (providers/yahoo.py, providers/boc.py)
+services/market-data/     Python package (providers/yahoo.py, providers/boc.py, calendar.py, stale.py)
 testdata/                 golden fixtures (see specs/testing.md)
 docker-compose.yml, Makefile, .env.example
 data/                     private real exports (git-ignored, D-20)
@@ -253,8 +297,9 @@ backups/                  nightly backups (git-ignored, D-18)
 ```
 
 ## Configuration
-`.env`: `POSTGRES_PASSWORD`, `SERVICE_TOKEN` (at least 32 bytes), `IMPORTER_DB_PASSWORD` (at least 24 characters),
-`SESSION_SECRET`, `REPORTING_CURRENCY_DEFAULT=CAD`, `FILES_DIR=/data/files`, `TZ_MARKET=America/Toronto`.
+`.env`: `POSTGRES_PASSWORD`, `SERVICE_TOKEN` (at least 32 bytes), `IMPORTER_DB_PASSWORD` and `MARKET_DB_PASSWORD`
+(at least 24 characters each), `SESSION_SECRET`, `MARKET_DATA_PROVIDER` (`yahoo` default, `off`),
+`REPORTING_CURRENCY_DEFAULT=CAD`, `FILES_DIR=/data/files`, `TZ_MARKET=America/Toronto`.
 Volumes: `pgdata`, `files` (mounted only into the importer).
 
 portfolio-api reads `DATABASE_URL` (owner connection, built by Compose from `POSTGRES_PASSWORD`), `MIGRATIONS_DIR`
@@ -262,7 +307,9 @@ portfolio-api reads `DATABASE_URL` (owner connection, built by Compose from `POS
 `SESSION_SECRET` (required to serve, at least 32 bytes), `IMPORTER_DB_PASSWORD` (set as the `pt_importer`
 password after every migration run; empty removes its login, D-35) and `COOKIE_SECURE` (the binary defaults to `true`; Compose
 sets `false` by default because it serves plain HTTP on 127.0.0.1, and it must be `true` behind HTTPS; D-34),
-`SERVICE_TOKEN` and `IMPORTER_URL` (`http://importer:8000`) for the importer's internal API. It applies
+`SERVICE_TOKEN` and `IMPORTER_URL` (`http://importer:8000`) for the importer's internal API, `MARKET_DB_PASSWORD`
+(the `pt_market` password, likewise, D-39) and `MARKET_DATA_URL` (`http://market-data:8000`): after a commit it asks
+market-data to backfill, in the background, without waiting or failing on it. It applies
 pending migrations on every start; `api migrate` (`make migrate`) applies them and exits. `GET /api/health` returns
 503 when the database is unreachable.
 
@@ -272,6 +319,12 @@ password or a short token. It runs as an unprivileged user and is not published 
 are locked with hashes in `services/importer/requirements*.txt` by `make importer-lock`, which ignores releases
 from the last 14 days. `.dockerignore` keeps `data/`, `backups/`, `context/` and `.env` out of every
 build context (D-20).
+
+market-data reads `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER` (`pt_market`), `DB_PASSWORD` (from
+`MARKET_DB_PASSWORD`), `SERVICE_TOKEN`, `MARKET_DATA_PROVIDER` (`yahoo` | `fixture` | `off`), `MARKET_DATA_FIXTURES`
+(recorded responses for `fixture`) and `MARKET_DATA_NOW` (a fixed clock, tests only), and refuses to start as a role
+that could read user data. `make market-data-lock` locks its dependencies like the importer's.
+`docker-compose.e2e.yml` switches it to recorded responses and a fixed clock for `make e2e`.
 
 ## Backups (D-18)
 A `backup` container runs nightly at 02:00 local time: `pg_dump -Fc` and a copy of the `files` volume into

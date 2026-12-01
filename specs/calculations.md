@@ -54,8 +54,9 @@ WITHHOLDING_TAX -, FEE - (a negative fee, i.e. a refund, adds cash), DEPOSIT +, 
 currency. When the broker provides `net_amount`, it is authoritative for cash.
 
 ## Valuation (FR-6)
-`market_value_rc = qty * price * fx(security currency -> rc)`. GICs: price 1.00 (principal, D-26). Price = user override > latest provider price.
-FX = user override > Bank of Canada daily (history) / Yahoo intraday (today). Missing price or FX: last known value
+`market_value_rc = qty * price * fx(security currency -> rc)`. GICs: price 1.00 (principal, D-26). Price = user override > latest provider price
+(while the override's day is at least as recent, D-39). FX = user override > Bank of Canada daily (history) / Yahoo
+intraday (today); a ledger row's own broker rate wins over both (D-6). See `market-data.md` (Overrides). Missing price or FX: last known value
 carried forward with flag `stale_price` / `stale_fx`; if none ever known, value is NULL and shown as "No price".
 
 ## Time-weighted return (FR-9, D-4)
