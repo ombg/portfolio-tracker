@@ -1,0 +1,89 @@
+{
+  "_comment": "Synthetic (D-20). Accounts N (non-registered), T (TFSA) and M (managed). QZDA: CAD stock in N, quarterly dividends, raised from 0.25 to 0.30. QZUS: USD stock in T, quarterly 0.50 with 15% tax withheld (linked tax rows), a non-resident tax rebate linked to no dividend; no broker rate, so Bank of Canada rates. QZET: CAD ETF in T, monthly, paid as DIVIDEND rows (a distribution, since it is an ETF), the first reinvested (DRIP), plus a return of capital. GIC in N with annual interest. Cash interest in N, one in EUR without any EUR rate. QZMF in the managed account M. QZOLD in N stopped paying in 2024. Holdings are as the replay gives them (quantity, book value and market value in CAD, price in its currency). Today is 2025-06-30.",
+  "today": "2025-06-30",
+  "accounts": [
+    {"id": "N", "name": "Margin"},
+    {"id": "T", "name": "TFSA"},
+    {"id": "M", "name": "Managed", "managed": true}
+  ],
+  "securities": [
+    {"id": "QZDA", "name": "QZ Dividend A", "symbol": "QZDA", "type": "stock", "currency": "CAD"},
+    {"id": "QZUS", "name": "QZ US Corp", "symbol": "QZUS", "type": "stock", "currency": "USD"},
+    {"id": "QZET", "name": "QZ Monthly ETF", "symbol": "QZET", "type": "etf", "currency": "CAD"},
+    {"id": "QZMF", "name": "QZ Managed Fund", "symbol": "QZMF", "type": "etf", "currency": "CAD"},
+    {"id": "QZOLD", "name": "QZ Old Payer", "symbol": "QZOLD", "type": "stock", "currency": "CAD"},
+    {"id": "GIC1", "name": "Bank QZ GIC 4% 2026-03-01", "type": "gic", "currency": "CAD", "gic_issuer": "Bank QZ", "gic_rate": "0.04", "gic_maturity": "2026-03-01"}
+  ],
+  "transactions": [
+    {"id": "b1", "account": "N", "type": "BUY", "date": "2024-01-10", "security": "QZDA", "quantity": "100", "price": "20", "net_amount": "-2000", "currency": "CAD"},
+    {"id": "b2", "account": "N", "type": "BUY", "date": "2024-02-01", "security": "QZOLD", "quantity": "10", "price": "6", "net_amount": "-60", "currency": "CAD"},
+    {"id": "p1", "account": "N", "type": "DIVIDEND", "date": "2024-04-15", "security": "QZDA", "net_amount": "25", "currency": "CAD"},
+    {"id": "p2", "account": "N", "type": "DIVIDEND", "date": "2024-07-15", "security": "QZDA", "net_amount": "25", "currency": "CAD"},
+    {"id": "b3", "account": "T", "type": "BUY", "date": "2024-08-01", "security": "QZUS", "quantity": "40", "price": "50", "net_amount": "-2000", "currency": "USD", "fx_rate_to_cad": "1.35"},
+    {"id": "p3", "account": "T", "type": "DIVIDEND", "date": "2024-09-10", "security": "QZUS", "gross_amount": "20", "net_amount": "20", "currency": "USD", "withholding_tax": "-3"},
+    {"id": "w3", "account": "T", "type": "WITHHOLDING_TAX", "date": "2024-09-10", "security": "QZUS", "net_amount": "-3", "currency": "USD", "related": "p3"},
+    {"id": "p4", "account": "N", "type": "DIVIDEND", "date": "2024-10-15", "security": "QZDA", "net_amount": "25", "currency": "CAD"},
+    {"id": "p5", "account": "N", "type": "INTEREST", "date": "2024-11-30", "net_amount": "0.80", "currency": "EUR"},
+    {"id": "p6", "account": "T", "type": "DIVIDEND", "date": "2024-12-10", "security": "QZUS", "gross_amount": "20", "net_amount": "20", "currency": "USD", "withholding_tax": "-3"},
+    {"id": "w6", "account": "T", "type": "WITHHOLDING_TAX", "date": "2024-12-10", "security": "QZUS", "net_amount": "-3", "currency": "USD", "related": "p6"},
+    {"id": "b4", "account": "M", "type": "BUY", "date": "2025-01-02", "security": "QZMF", "quantity": "50", "price": "10", "net_amount": "-500", "currency": "CAD"},
+    {"id": "p7", "account": "N", "type": "DIVIDEND", "date": "2025-01-15", "security": "QZDA", "net_amount": "30", "currency": "CAD"},
+    {"id": "p8", "account": "M", "type": "DIVIDEND", "date": "2025-02-14", "security": "QZMF", "net_amount": "8", "currency": "CAD"},
+    {"id": "p9", "account": "N", "type": "INTEREST", "date": "2025-03-01", "security": "GIC1", "net_amount": "40", "currency": "CAD"},
+    {"id": "p10", "account": "T", "type": "DIVIDEND", "date": "2025-03-10", "security": "QZUS", "gross_amount": "20", "net_amount": "20", "currency": "USD", "withholding_tax": "-3"},
+    {"id": "w10", "account": "T", "type": "WITHHOLDING_TAX", "date": "2025-03-10", "security": "QZUS", "net_amount": "-3", "currency": "USD", "related": "p10"},
+    {"id": "b5", "account": "T", "type": "BUY", "date": "2025-04-01", "security": "QZET", "quantity": "120", "price": "10", "net_amount": "-1200", "currency": "CAD"},
+    {"id": "p11", "account": "N", "type": "DIVIDEND", "date": "2025-04-15", "security": "QZDA", "net_amount": "30", "currency": "CAD"},
+    {"id": "p12", "account": "T", "type": "WITHHOLDING_TAX", "date": "2025-05-20", "security": "QZUS", "net_amount": "3", "currency": "USD"},
+    {"id": "p13", "account": "T", "type": "DIVIDEND", "date": "2025-05-30", "security": "QZET", "net_amount": "12", "currency": "CAD", "group": "g1"},
+    {"id": "d13", "account": "T", "type": "DRIP", "date": "2025-05-30", "security": "QZET", "quantity": "1", "price": "12", "net_amount": "-12", "currency": "CAD", "group": "g1"},
+    {"id": "p14", "account": "N", "type": "INTEREST", "date": "2025-06-01", "net_amount": "1.50", "currency": "CAD"},
+    {"id": "p15", "account": "T", "type": "DIVIDEND", "date": "2025-06-10", "security": "QZUS", "gross_amount": "20", "net_amount": "20", "currency": "USD", "withholding_tax": "-3"},
+    {"id": "w15", "account": "T", "type": "WITHHOLDING_TAX", "date": "2025-06-10", "security": "QZUS", "net_amount": "-3", "currency": "USD", "related": "p15"},
+    {"id": "p16", "account": "T", "type": "DIVIDEND", "date": "2025-06-27", "security": "QZET", "net_amount": "12", "currency": "CAD"},
+    {"id": "r16", "account": "T", "type": "RETURN_OF_CAPITAL", "date": "2025-06-27", "security": "QZET", "net_amount": "2", "currency": "CAD"}
+  ],
+  "rates": [
+    {"currency": "USD", "date": "2024-08-01", "rate": "1.35"},
+    {"currency": "USD", "date": "2024-09-10", "rate": "1.36"},
+    {"currency": "USD", "date": "2024-12-10", "rate": "1.40"},
+    {"currency": "USD", "date": "2025-03-10", "rate": "1.44"},
+    {"currency": "USD", "date": "2025-05-20", "rate": "1.38"},
+    {"currency": "USD", "date": "2025-06-10", "rate": "1.37"},
+    {"currency": "USD", "date": "2025-06-30", "rate": "1.36"}
+  ],
+  "holdings": [
+    {"account": "N", "security": "QZDA", "quantity": "100", "book_value_cad": "2000", "market_value_cad": "2100", "price": "21", "price_currency": "CAD"},
+    {"account": "N", "security": "QZOLD", "quantity": "10", "book_value_cad": "60", "market_value_cad": "50", "price": "5", "price_currency": "CAD"},
+    {"account": "N", "security": "GIC1", "quantity": "1000", "book_value_cad": "1000", "market_value_cad": "1000", "price_currency": "CAD"},
+    {"account": "T", "security": "QZUS", "quantity": "40", "book_value_cad": "2700", "market_value_cad": "2992", "price": "55", "price_currency": "USD"},
+    {"account": "T", "security": "QZET", "quantity": "121", "book_value_cad": "1210", "market_value_cad": "1270.50", "price": "10.50", "price_currency": "CAD"},
+    {"account": "M", "security": "QZMF", "quantity": "50", "book_value_cad": "500", "market_value_cad": "510", "price": "10.20", "price_currency": "CAD"}
+  ],
+  "events": {
+    "QZDA": [
+      {"ex_date": "2024-03-28", "amount": "0.25", "currency": "CAD"}, {"ex_date": "2024-06-27", "amount": "0.25", "currency": "CAD"},
+      {"ex_date": "2024-09-27", "amount": "0.25", "currency": "CAD"}, {"ex_date": "2024-12-30", "amount": "0.30", "currency": "CAD"},
+      {"ex_date": "2025-03-28", "amount": "0.30", "currency": "CAD"}
+    ],
+    "QZUS": [
+      {"ex_date": "2024-08-23", "amount": "0.50", "currency": "USD"}, {"ex_date": "2024-11-22", "amount": "0.50", "currency": "USD"},
+      {"ex_date": "2025-02-21", "amount": "0.50", "currency": "USD"}, {"ex_date": "2025-05-23", "amount": "0.50", "currency": "USD"}
+    ],
+    "QZET": [
+      {"ex_date": "2024-07-25", "amount": "0.10", "currency": "CAD"}, {"ex_date": "2024-08-25", "amount": "0.10", "currency": "CAD"},
+      {"ex_date": "2024-09-25", "amount": "0.10", "currency": "CAD"}, {"ex_date": "2024-10-25", "amount": "0.10", "currency": "CAD"},
+      {"ex_date": "2024-11-25", "amount": "0.10", "currency": "CAD"}, {"ex_date": "2024-12-25", "amount": "0.10", "currency": "CAD"},
+      {"ex_date": "2025-01-25", "amount": "0.10", "currency": "CAD"}, {"ex_date": "2025-02-25", "amount": "0.10", "currency": "CAD"},
+      {"ex_date": "2025-03-25", "amount": "0.10", "currency": "CAD"}, {"ex_date": "2025-04-25", "amount": "0.10", "currency": "CAD"},
+      {"ex_date": "2025-05-25", "amount": "0.10", "currency": "CAD"}, {"ex_date": "2025-06-25", "amount": "0.10", "currency": "CAD"}
+    ],
+    "QZMF": [
+      {"ex_date": "2025-02-07", "amount": "0.16", "currency": "CAD"}
+    ],
+    "QZOLD": [
+      {"ex_date": "2023-04-14", "amount": "0.20", "currency": "CAD"}, {"ex_date": "2023-07-14", "amount": "0.20", "currency": "CAD"},
+      {"ex_date": "2023-10-13", "amount": "0.20", "currency": "CAD"}, {"ex_date": "2024-01-12", "amount": "0.20", "currency": "CAD"}
+    ]
+  }
+}
