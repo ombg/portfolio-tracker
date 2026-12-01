@@ -43,6 +43,7 @@ Purpose: prove the numbers are right, not just that screens render (PRD amendmen
 | synthetic/daily_values | two accounts over eight days: closes carried over a weekend and a missing close, a price override winning its day, USD at Bank of Canada rates, an internal transfer whose flows cancel, a withdrawal, a fee, a dividend, an untracked transfer in at the broker's value valued at its trade price -> daily market value, cash, flows, income, fees, flags and position bases; a recompute from any day equals the full one (D-13, D-40) |
 | synthetic/internal_transfer | in-kind and cash transfer between two tracked accounts (D-27), receiving leg dated first -> cost carried (M3); all-accounts TWR unchanged, subtotals see flows (M5) |
 | synthetic/untracked_transfer | in-kind out and back in from an untracked account -> flows at market value, new average cost (D-23); a transfer in without a value -> cost unknown (D-38) |
+| synthetic/security_returns | per-security returns (D-4, D-40): a buy with commission, a dividend, a partial sale, the rest sold below the day's close, a second account holding -> TWR and money-weighted per account and combined |
 | synthetic/xirr | textbook cash flows with known IRR (the spreadsheet documentation's XIRR example), a loss, same-day flows summed; one flow or one sign -> not available (D-5) |
 | synthetic/duplicates | re-import overlap and two legitimate identical trades (D-8) |
 | synthetic/stale_data | missing price/FX -> flags, no zeros |

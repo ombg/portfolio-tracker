@@ -6,7 +6,6 @@ package performance
 
 import (
 	"context"
-	"fmt"
 	"sort"
 	"time"
 
@@ -68,17 +67,7 @@ type Report struct {
 // Report refreshes the caller's cache, then reports every scope; series is the chart of chart.
 func (s *Store) Report(ctx context.Context, userID uuid.UUID, chart holdings.Scope) (*Report, error) {
 	today := s.Today()
-	if err := db.AsRequestRole(ctx, s.Pool, func(tx pgx.Tx) error {
-		q := dbq.New(tx)
-		if _, err := q.MarkMarketDirty(ctx); err != nil {
-			return fmt.Errorf("mark market: %w", err)
-		}
-		_, err := q.PendingUsers(ctx, today.AddDate(0, 0, -1))
-		return err
-	}); err != nil {
-		return nil, err
-	}
-	if _, err := s.Refresh(ctx, userID); err != nil {
+	if err := s.prepare(ctx, userID, today); err != nil {
 		return nil, err
 	}
 	var in *inputs

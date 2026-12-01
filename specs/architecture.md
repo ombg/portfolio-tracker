@@ -164,6 +164,12 @@ M4 screens (D-39; route `#/market`, nav gains "Market data"):
       with a `reason` (`no_capital`, `too_few_flows`, `one_sign`, `no_root`) when not available (D-5).
   - `series[]`: the chart scope's days `{date, value, net_contributions}` from its first day to today.
 
+- `GET /api/securities/{id}/performance` -> `{security_id, as_of, accounts: [{account, returns[]}], combined:
+  {returns[], excluded[]} | null}`: one security's returns per account that held it (managed included) and combined
+  across the self-directed ones (`excluded` names the managed accounts, D-14); `returns[]` as above, with reason
+  `no_value` when a day had a position without any value. 404 `not_found` for a security the user never held (also
+  another user's, FR-1).
+
 ### Holdings API (FR-7, D-38)
 Both routes need a session; the request runs in `WithUser`, so RLS limits ledger and accounts to the user. The whole
 ledger is replayed (`internal/calc`) and then cut to the scope, because carried cost crosses accounts. Decimals are

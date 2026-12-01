@@ -102,8 +102,15 @@ annualised (period > 365 days) = (1 + TWR)^(365 / days) - 1
 - Not available (with the reason) when the period has no day with capital.
 - Each factor is rounded to 16 decimal places; results to 1e-6 are exact for the golden fixtures.
 - Any day in the period with a flag -> `data_quality: degraded` with each flag and its number of days (D-40).
-- Per security (D-4): V_d = position value + income received that day, F_d = buys (+) and sells (-) at trade value;
-  only days with qty > 0. Follows on the security page (D-40).
+- Per security (D-4, D-40): per account and combined across the self-directed accounts (managed ones are
+  account-level only, D-14), `r_d = (V_d + out_d) / (V_{d-1} + in_d) - 1` with V_d the position's value, `in_d` buys
+  at cost with commission and shares arriving in kind (transfers, symbol changes, at the values of the account flows)
+  at the start of the day, `out_d` sales net of commission, shares leaving in kind, income net of withholding and
+  return of capital at its end, so selling the whole position is a return, not a division by nothing. Days without
+  a position have no capital and are skipped. A transfer between two accounts of the combined line is left out of
+  it. A day in the period with a held position without any value makes the period "not available" (`no_value`).
+  The money-weighted return uses `-in_d`, `+out_d` and the end value. Code: `daily.SecurityFlows`,
+  `performance.SecurityReport`.
 
 ## Money-weighted return (FR-9, D-5)
 Cash flows from the investor's view: `-V_{start-1}` on the first day of a period that starts after inception, `-F_d`
@@ -117,7 +124,7 @@ Newton-Raphson from r=0.1, bisection fallback on [-0.9999, 10], in decimals to 1
 fewer than 2 flows, all flows have one sign, or there is no root. Since inception and longer than 365 days the
 annual rate r is reported (labelled annualised); otherwise the period's own return R, solved the same way with the
 times as fractions of the period, `sum_i CF_i / (1 + R)^((d_i - d_0) / (d_end - d_0)) = 0`, so a short period stays
-in range (D-40).
+in range (D-40); d_end is the last cash flow (a position closed early ends with its sale).
 
 ## Income (FR-10)
 - Paid income: DIVIDEND, DISTRIBUTION, INTEREST rows (incl. GIC interest and securities-lending payments);
