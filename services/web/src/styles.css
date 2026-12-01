@@ -143,5 +143,6 @@ section.card h2 { margin-top: 0; }
 .chart path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
 .line-value { stroke: var(--accent); }
 .line-contrib { stroke: var(--muted); stroke-dasharray: 4 4; }
+.bar { fill: var(--accent); }
 .key-value { color: var(--accent); font-weight: 600; }
 .key-contrib { color: var(--muted); font-weight: 600; }

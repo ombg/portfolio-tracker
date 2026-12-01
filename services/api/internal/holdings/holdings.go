@@ -191,6 +191,7 @@ type Report struct {
 type Store struct {
 	Pool   *pgxpool.Pool
 	Market *marketdata.Client // stale cut-offs (D-3); nil or unavailable leaves staleness unknown
+	Now    func() time.Time   // the clock (API_NOW in e2e); nil is time.Now
 }
 
 // state is everything one request needs, read in one RLS transaction.

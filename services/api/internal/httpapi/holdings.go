@@ -15,6 +15,23 @@ type holdingHandlers struct{ store *holdings.Store }
 func (h *holdingHandlers) routes(r chi.Router) {
 	r.Get("/api/holdings", h.holdings)
 	r.Get("/api/securities/{id}", h.security)
+	r.Get("/api/income", h.income)
+}
+
+// income is paid income and the estimates for one scope (FR-10, AC-9, D-41).
+func (h *holdingHandlers) income(w http.ResponseWriter, r *http.Request) {
+	userID, _ := UserID(r.Context())
+	scope, err := holdings.ParseScope(r.URL.Query().Get("scope"))
+	if err != nil {
+		writeHoldingsError(w, "parse scope", err)
+		return
+	}
+	out, err := h.store.Income(r.Context(), userID, scope)
+	if err != nil {
+		writeHoldingsError(w, "income", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (h *holdingHandlers) holdings(w http.ResponseWriter, r *http.Request) {
