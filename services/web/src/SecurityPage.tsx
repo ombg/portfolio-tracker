@@ -16,6 +16,7 @@ import {
 import { money, quantity, trim } from "./format";
 import { href } from "./route";
 import { PriceOverrideForm, PriceOverrideList } from "./Overrides";
+import { ClassificationCard, classValue } from "./Classification";
 
 // One security (FR-7, AC-8): the combined line, every account's position and every ledger row behind them with its
 // source, so each number on the page can be traced (rule 5, NFR-2).
@@ -48,7 +49,8 @@ function Detail({ d }: { d: SecurityDetail }) {
         {s.symbol && <span className="sub"> {s.name}</span>}
       </h1>
       <p className="sub">
-        {s.type ? s.type.toUpperCase() : "Not classified yet"} · trades in {s.trading_currency}
+        {d.classification.type.value ? classValue("type", d.classification.type.value) : "Not classified yet"} ·
+        trades in {s.trading_currency}
         {earlier.length > 0 && (
           <>
             {" "}
@@ -162,6 +164,8 @@ function Detail({ d }: { d: SecurityDetail }) {
       </div>
 
       <SecurityReturns id={s.id} />
+
+      <ClassificationCard securityId={s.id} c={d.classification} gic={s.type === "gic"} />
 
       {s.type !== "gic" && (
         <div className="card">

@@ -124,6 +124,13 @@ M4 screens (D-39; route `#/market`, nav gains "Market data"):
 - Security page (not for GICs): "Override price" (date, price, reason) and the list of this security's overrides,
   removed ones included with their time.
 
+M7 screens (D-42):
+- Security page: "Classification" card: each field (type, sector, industry, asset class, country, region, market-cap
+  group) with its value ("Unclassified" flagged when none), its basis (your override, provider, default) and, under
+  an override, the value without it; "Override classification" (field, value from the allowed list or a country
+  code or industry text, reason) and the list of this security's classification overrides, removed ones included.
+  The header's type is the effective one.
+
 ### Market API (FR-6, FR-5, D-39)
 - `GET /api/market/status` -> `{state, provider, market_open, last_close_date, last_success_at, last_run_at,
   last_run_status, next_run_at, stale[], unpriced[], runs[]}`, from market-data's `/internal/status` seen through the
@@ -135,7 +142,11 @@ M4 screens (D-39; route `#/market`, nav gains "Market data"):
   (no scheduled run yet), else `failed` or `partial` from the latest intraday/close run (also `partial` while a held
   security has no price), else `stale` when any price is stale, else `success`. Never shown as success otherwise
   (NFR-4).
-- `GET/POST /api/overrides/prices`, `DELETE /api/overrides/prices/{id}`; the same for `/api/overrides/fx`.
+- `GET/POST /api/overrides/prices`, `DELETE /api/overrides/prices/{id}`; the same for `/api/overrides/fx` and
+  `/api/overrides/classification` (D-42: `{security_id, field, value, reason}`; the value is normalised to the
+  allowed list, case-insensitively, a country to its upper-case code; 422 names `field`, `value`, `reason` or
+  `security_id`; a GIC's type cannot be changed). `GET /api/securities/{id}` gains `classification`: per field
+  `{value, basis (override, provider, default, none), without_override, override_id}`.
   A POST needs a reason; a DELETE supersedes (the row stays, NFR-3). RLS per user (#29).
   - `GET /api/overrides/prices[?security_id=]` -> `{overrides: [{id, security {id, symbol, name}, date, price,
     currency, reason, created_at, superseded_at}]}`, active first, newest day first, removed ones included.

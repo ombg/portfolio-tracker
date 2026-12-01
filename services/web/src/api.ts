@@ -361,6 +361,53 @@ export interface SecurityDetail {
   combined: CombinedPosition | null;
   excluded: ExcludedAccount[];
   transactions: LedgerRow[];
+  classification: Classification;
+}
+
+// Classification (FR-5, FR-11, D-9, D-10, D-42): each field's value for this user, its basis and the value without
+// the user's override (the provider's or the default). A null value is unclassified.
+export const CLASS_FIELDS = ["type", "sector", "industry", "asset_class", "country", "region", "market_cap_group"] as const;
+export type ClassField = (typeof CLASS_FIELDS)[number];
+export type ClassBasis = "override" | "provider" | "default" | "none";
+export interface ClassValue {
+  value: string | null;
+  basis: ClassBasis;
+  without_override: string | null;
+  override_id: string | null;
+}
+export type Classification = Record<ClassField, ClassValue>;
+
+export const CLASS_FIELD_LABELS: Record<ClassField, string> = {
+  type: "Type",
+  sector: "Sector",
+  industry: "Industry",
+  asset_class: "Asset class",
+  country: "Country (issuer or fund domicile)",
+  region: "Region",
+  market_cap_group: "Market-cap group",
+};
+
+/** The values an override may take; country (two-letter code) and industry are free text. */
+export const CLASS_OPTIONS: Partial<Record<ClassField, string[]>> = {
+  type: ["stock", "etf", "fund", "reit", "cash_equivalent"],
+  sector: [
+    "Communication Services", "Consumer Discretionary", "Consumer Staples", "Energy", "Financials", "Health Care",
+    "Industrials", "Information Technology", "Materials", "Real Estate", "Utilities", "Multi-sector fund",
+    "Fixed income", "Commodity", "Cash",
+  ],
+  asset_class: ["Equity", "Fixed income", "Cash", "Commodity", "Real estate", "Multi-asset"],
+  region: ["Canada", "United States", "International developed", "Emerging markets", "Global"],
+  market_cap_group: ["Mega", "Large", "Mid", "Small", "Micro"],
+};
+
+export interface ClassificationOverride {
+  id: string;
+  security: { id: string; symbol: string | null; name: string };
+  field: ClassField;
+  value: string;
+  reason: string;
+  created_at: string;
+  superseded_at: string | null;
 }
 
 // Market data status (FR-6, AC-12, D-39), seen through the caller's securities.
@@ -603,6 +650,14 @@ export const api = {
   createFXOverride: (input: { base: string; date: string; rate: string; reason: string }) =>
     request<FXOverride>("POST", "/api/overrides/fx", input),
   removeFXOverride: (id: string) => request<void>("DELETE", `/api/overrides/fx/${id}`),
+  classificationOverrides: (securityId?: string) =>
+    request<{ overrides: ClassificationOverride[] }>(
+      "GET",
+      `/api/overrides/classification${securityId ? `?security_id=${encodeURIComponent(securityId)}` : ""}`,
+    ).then((r) => r.overrides),
+  createClassificationOverride: (input: { security_id: string; field: ClassField; value: string; reason: string }) =>
+    request<ClassificationOverride>("POST", "/api/overrides/classification", input),
+  removeClassificationOverride: (id: string) => request<void>("DELETE", `/api/overrides/classification/${id}`),
 };
 
 export const TYPE_LABELS: Record<AccountType, string> = {

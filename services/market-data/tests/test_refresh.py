@@ -120,8 +120,13 @@ def test_close_run_stores_unadjusted_closes_splits_and_boc_rates(seeded):
     assert [(d.day, str(v)) for d, v in rows(seeded, "SELECT rate_date, rate FROM market.fx_rates WHERE "
                                                      "kind = 'daily' ORDER BY rate_date")] == [
         (6, "1.4389000000"), (7, "1.4301000000"), (8, "1.4352000000"), (10, "1.4420000000")]
-    # Running it again changes nothing (upserts).
+    # The chart's instrumentType classifies what the commit left unclassified (D-42); nothing else changes.
+    assert dict(rows(seeded, "SELECT id, security_type FROM core.securities")) == {
+        QZGR: "etf", ZZUS: "stock", QZNO: None, GIC: "gic"}
+    # Running it again changes nothing (upserts), and a type already set is kept.
+    seeded.execute("UPDATE core.securities SET security_type = 'reit' WHERE id = %s", (ZZUS,))
     r.run("close")
+    assert rows(seeded, "SELECT security_type FROM core.securities WHERE id = %s", ZZUS) == [("reit",)]
     assert len(rows(seeded, "SELECT 1 FROM market.prices WHERE kind = 'close'")) == 9  # QZGR 4, ZZUS 5
 
 

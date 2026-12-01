@@ -48,6 +48,7 @@ class History:
     splits: list[Split]
     source: str
     fetched_at: datetime
+    security_type: str | None = None  # from the chart's instrumentType (D-42): stock, etf, fund, or None
 
 
 @dataclass(frozen=True)

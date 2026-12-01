@@ -3,6 +3,12 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- Security classification (#38, FR-5, AC-13, D-42 proposed): `internal/classify` derives each security's type,
+  sector, industry, asset class, country, region and market-cap group for the user, with its basis (override,
+  provider, default) and the value without the override; unclassified fields are flagged. Market data classifies a
+  security's type from the chart API's `instrumentType`. Classification overrides (`/api/overrides/classification`,
+  superseded on removal, the security master untouched) and a Classification card with an override form on the
+  security page. Golden cases `synthetic/classification`. The unused provider columns on securities are dropped.
 
 ## ver-0.6.0 (2026-12-01)
 M6 Income: dividend, distribution and interest income with withholding tax, trailing and forward income, yields and

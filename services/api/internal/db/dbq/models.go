@@ -127,11 +127,6 @@ type CoreSecurity struct {
 	Name            string
 	SecurityType    *string
 	TradingCurrency string
-	AssetClass      *string
-	IssuerCountry   *string
-	FundDomicile    *string
-	MarketCap       decimal.NullDecimal
-	MarketCapAsOf   *time.Time
 	Identifiers     []byte
 	GicIssuer       *string
 	GicRate         decimal.NullDecimal
@@ -146,6 +141,17 @@ type CoreSecurityAlias struct {
 	Alias      string
 	SecurityID uuid.UUID
 	CreatedAt  time.Time
+}
+
+type CoreSecurityOverride struct {
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	SecurityID   uuid.UUID
+	Field        string
+	Value        string
+	Reason       string
+	CreatedAt    time.Time
+	SupersededAt *time.Time
 }
 
 type CoreSecuritySymbol struct {

@@ -46,6 +46,7 @@ Purpose: prove the numbers are right, not just that screens render (PRD amendmen
 | synthetic/untracked_transfer | in-kind out and back in from an untracked account -> flows at market value, new average cost (D-23); a transfer in without a value -> cost unknown (D-38) |
 | synthetic/security_returns | per-security returns (D-4, D-40): a buy with commission, a dividend, a partial sale, the rest sold below the day's close, a second account holding -> TWR and money-weighted per account and combined |
 | synthetic/income | income (FR-10, D-41): three accounts (one managed), quarterly CAD and USD dividends with linked withholding and an unlinked rebate, an ETF's monthly payments with a DRIP and a return of capital, GIC and cash interest, EUR interest without a rate, a payer that stopped -> payments, groupings, trailing 12 months, shares, forward income, yields and the estimated schedule |
+| synthetic/classification | classification (D-42): eleven securities (ETF, stock, unclassified, GIC, cash equivalent; overrides of type, sector, asset class, country, region, market-cap group) -> each field's value, basis and value without the override |
 | synthetic/xirr | textbook cash flows with known IRR (the spreadsheet documentation's XIRR example), a loss, same-day flows summed; one flow or one sign -> not available (D-5) |
 | synthetic/duplicates | re-import overlap and two legitimate identical trades (D-8) |
 | synthetic/stale_data | missing price/FX -> flags, no zeros |

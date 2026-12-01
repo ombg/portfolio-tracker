@@ -15,18 +15,21 @@ const FIELD_TEXT: Record<string, string> = {
   reason: "Reason",
   base: "Currency",
   security_id: "Security",
+  field: "Field",
+  value: "Value",
 };
 
-function errorText(err: Error | null): string | undefined {
+export function errorText(err: Error | null): string | undefined {
   if (!err) return undefined;
   return err instanceof ApiError && err.field ? `${FIELD_TEXT[err.field] ?? err.field}: ${err.message}` : err.message;
 }
 
 /** Everything that shows a value or an override list is read again after a change. */
-function useRefresh() {
+export function useRefresh() {
   const qc = useQueryClient();
   return () => {
-    for (const key of ["holdings", "security", "market-status", "price-overrides", "fx-overrides", "performance", "security-performance"]) {
+    for (const key of ["holdings", "security", "market-status", "price-overrides", "fx-overrides", "performance", "security-performance",
+      "classification-overrides", "allocation"]) {
       qc.invalidateQueries({ queryKey: [key] });
     }
   };
@@ -84,7 +87,7 @@ export function PriceOverrideForm({ securityId, currency }: { securityId: string
   );
 }
 
-function Removed({ at }: { at: string }) {
+export function Removed({ at }: { at: string }) {
   return <span className="sub">Removed {formatTime(at)}</span>;
 }
 
