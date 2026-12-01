@@ -1,6 +1,6 @@
 # Decisions and PRD review
 
-Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23).
+Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23). D-41 confirmed 2026-12-01 (Q-24).
 Source of requirements: `chatgpt/docs/portfolio-tracker-requirements.md` (the PRD).
 This file records (a) where the PRD needs clarification or a change and (b) every design decision taken to satisfy it.
 Each decision has an ID; specs reference them as `D-n`. Superseded decisions stay here, marked as such.
@@ -431,7 +431,7 @@ Proposed 2026-11-30 for M5 (issues #31-#34); confirmed by Oliver 2026-11-30 (Q-2
 - **CAD only.** The reporting currency stays CAD in M5; USD and EUR reporting (D-6) comes later.
 
 ### D-41 Income in M6
-Proposed 2026-12-01 for M6 (issues #35-#37), for Oliver's review (Q-24).
+Proposed 2026-12-01 for M6 (issues #35-#37); confirmed by Oliver 2026-12-01 (Q-24).
 - **A payment.** Each DIVIDEND, DISTRIBUTION and INTEREST row is one payment on its trade date (the pay date). Kind:
   interest; distribution (a DISTRIBUTION row, or a DIVIDEND of an ETF, fund or REIT, since Wealthsimple calls every
   payment a dividend); else dividend. Gross = `gross_amount`, else `net_amount`; withholding = the tax attributed to
@@ -466,5 +466,4 @@ Proposed 2026-12-01 for M6 (issues #35-#37), for Oliver's review (Q-24).
 
 ## Open questions
 
-- **Q-24** Confirm D-41 (income in M6): what a payment is (kind, gross, withholding, net, DRIP, return of capital),
-  CAD conversion, groupings (sector and region in M7), and the estimates (forward income, yields, schedule).
+None.
