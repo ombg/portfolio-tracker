@@ -468,6 +468,101 @@ export interface PerformanceReport {
   series: { date: string; value: string; net_contributions: string }[];
 }
 
+// ---- income (FR-10, AC-9, D-41) ----
+
+export interface IncomeAmounts {
+  gross: string | null; // CAD; null when every payment counted is unknown
+  withholding: string | null;
+  net: string | null;
+  payments: number;
+  excluded: number; // payments left out (no FX rate)
+}
+
+export interface IncomeGroup extends IncomeAmounts {
+  key: string;
+  native?: { gross: string; withholding: string; net: string };
+}
+
+export type IncomeKind = "dividend" | "distribution" | "interest" | "withholding_adjustment";
+
+export interface IncomePayment {
+  id: string;
+  account_id: string;
+  security_id?: string;
+  kind: IncomeKind;
+  date: string;
+  currency: string;
+  gross: string;
+  withholding: string;
+  net: string;
+  gross_cad: string | null;
+  withholding_cad: string | null;
+  net_cad: string | null;
+  drip_shares: string | null;
+  drip_amount: string | null;
+  flags: string[];
+}
+
+export interface IncomeEstimate {
+  account_id: string;
+  security_id: string;
+  quantity: string;
+  payments_per_year: number;
+  latest_amount: string | null;
+  latest_ex_date: string | null;
+  currency: string;
+  forward_income: string | null;
+  forward_income_cad: string | null;
+  forward_yield: string | null;
+  trailing_yield: string | null;
+  yield_on_cost: string | null;
+  reason?: "no_recent_dividends" | "no_dividend_data" | "fx_missing";
+}
+
+export interface IncomeReport {
+  scope: string;
+  as_of: string;
+  currency: string;
+  accounts: HoldingsAccount[];
+  securities: HeldSecurity[];
+  payments: IncomePayment[];
+  return_of_capital: {
+    id: string;
+    account_id: string;
+    security_id: string;
+    date: string;
+    currency: string;
+    amount: string;
+    amount_cad: string | null;
+  }[];
+  total: IncomeAmounts;
+  trailing_12m: IncomeAmounts;
+  by_month: IncomeGroup[];
+  by_quarter: IncomeGroup[];
+  by_year: IncomeGroup[];
+  by_account: IncomeGroup[];
+  by_currency: IncomeGroup[];
+  by_security: {
+    key: string; // a security id, account:<id> (managed), or interest
+    security_id?: string;
+    account_id?: string;
+    all: IncomeAmounts;
+    trailing_12m: IncomeAmounts;
+    share: string | null;
+  }[];
+  estimates: IncomeEstimate[];
+  forward: { income: string | null; yield: string | null; yield_on_cost: string | null; excluded: number };
+  schedule: {
+    account_id: string;
+    security_id: string;
+    ex_date: string;
+    pay_date: string | null;
+    currency: string;
+    amount: string;
+    amount_cad: string | null;
+  }[];
+}
+
 export const api = {
   me: () => request<Profile>("GET", "/api/me"),
   login: (email: string, password: string) => request<void>("POST", "/api/auth/login", { email, password }),
@@ -495,6 +590,7 @@ export const api = {
   securityPerformance: (id: string) => request<SecurityPerformance>("GET", `/api/securities/${id}/performance`),
   performance: (scope: string) =>
     request<PerformanceReport>("GET", `/api/performance?scope=${encodeURIComponent(scope)}`),
+  income: (scope: string) => request<IncomeReport>("GET", `/api/income?scope=${encodeURIComponent(scope)}`),
   priceOverrides: (securityId?: string) =>
     request<{ overrides: PriceOverride[] }>(
       "GET",

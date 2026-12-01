@@ -126,15 +126,31 @@ annual rate r is reported (labelled annualised); otherwise the period's own retu
 times as fractions of the period, `sum_i CF_i / (1 + R)^((d_i - d_0) / (d_end - d_0)) = 0`, so a short period stays
 in range (D-40); d_end is the last cash flow (a position closed early ends with its sale).
 
-## Income (FR-10)
-- Paid income: DIVIDEND, DISTRIBUTION, INTEREST rows (incl. GIC interest and securities-lending payments);
-  gross = gross_amount (or net + linked withholding), withholding = linked WITHHOLDING_TAX net of rebates, net = cash received. DRIP amount and shares come from the linked DRIP row.
-- Groupings: month, quarter, year, account, security, sector, currency; trailing 12 months (gross and net).
-- Concentration: share of trailing-12-month income by issuer and by sector; top 10 income holdings.
-- Trailing yield = trailing-12-month income per share / current price.
-- Forward (indicated) income = qty * latest declared amount * payments per year; labelled "estimate".
-- Yield on cost = forward income / book value; labelled "historical personal metric".
-- Upcoming schedule: from `market.dividend_events` with future pay dates for held securities; else omitted.
+## Income (FR-10, D-41)
+- Paid income: one payment per DIVIDEND, DISTRIBUTION and INTEREST row (incl. GIC interest and securities-lending
+  payments) on its trade date. Kind: interest; distribution (DISTRIBUTION, or DIVIDEND of an ETF, fund or REIT);
+  dividend. gross = gross_amount, else net_amount; withholding = -withholding_tax (the tax rows attributed to it,
+  D-37) + (gross - net_amount); net = gross - withholding. A WITHHOLDING_TAX row without `related_id` is a
+  "withholding adjustment" line (gross 0, withholding = -net_amount). DRIP amount (q*price + commission) and shares
+  come from the DRIP row in the dividend's group. RETURN_OF_CAPITAL rows are listed separately, not as income.
+- CAD: the row's broker rate, else the Bank of Canada rate of the pay date (previous business day when none);
+  without a rate the CAD amounts are null, flagged `fx_missing`, and every total counts the payments it leaves out.
+- Groupings: month, quarter, year, account, security, currency (gross, withholding, net in CAD); trailing 12 months
+  = pay dates in (today - 1 year, today]. Sector and region come with M7. A managed account's payments are one line
+  "<account> portfolio" (D-14).
+- Concentration: share of trailing-12-month net income by security (the issuer; a GIC's issuer is its bank); top 10.
+- Estimates (labelled "estimate"; open positions in self-directed accounts; provider per-share amounts by ex-date):
+  - payments per year n = count of ex-dates in (latest - 1 year, latest], rounded to the nearest of 1, 2, 4, 12
+    (a tie to the more frequent); no estimate when latest < today - 1.5 x 365/n days;
+  - forward income = quantity x latest amount x n, to CAD at the current rate; forward yield = forward income /
+    market value; trailing yield = sum of amounts with ex-date in (today - 1 year, today] / current price (same
+    currency);
+  - yield on cost = forward income / book value CAD ("historical personal metric");
+  - GIC: forward income = principal (book value) x rate while its maturity is after today;
+  - schedule, next 12 months: ex-dates latest + k x 12/n months (k >= 1) up to today + 1 year (only those after
+    today), amount = quantity x latest amount; pay date = ex-date + median lag (the lower middle of an even
+    count), where the lag of a past payment is the days from the latest ex-date on or before it (at most 45
+    days); no lag known -> pay date null.
 
 ## Diversification (FR-11, D-9, D-10)
 - Weights by current market value in rc, filtered by scope.

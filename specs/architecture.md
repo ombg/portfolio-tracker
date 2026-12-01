@@ -170,6 +170,26 @@ M4 screens (D-39; route `#/market`, nav gains "Market data"):
   `no_value` when a day had a position without any value. 404 `not_found` for a security the user never held (also
   another user's, FR-1).
 
+### Income API (FR-10, AC-9, D-41)
+- `GET /api/income?scope=all|registered|non_registered|account:<id>` (default `all`; a bad scope is 400
+  `invalid_scope`, another user's account 404). Read live from the ledger, the holdings replay and
+  `market.dividend_events` (no cache). -> `{scope, as_of, currency, accounts[], securities[], ...}`:
+  - `payments[]`: `{id, account_id, security_id, kind (dividend, distribution, interest, withholding_adjustment),
+    date, currency, gross, withholding, net, gross_cad, withholding_cad, net_cad, drip_shares, drip_amount, flags}`;
+    CAD amounts `null` with `fx_missing` when no rate is known.
+  - `total`, `trailing_12m` and the groups `by_month`, `by_quarter`, `by_year`, `by_account`, `by_currency` (with
+    `native` sums): `{key, gross, withholding, net, payments, excluded}` in CAD; `null` sums when every payment
+    counted is unknown; `excluded` counts the payments left out.
+  - `by_security[]`: `{key (security id, account:<id> for a managed account, interest), all, trailing_12m, share}`,
+    largest trailing net first; `share` of trailing net income.
+  - `return_of_capital[]`: `{id, account_id, security_id, date, currency, amount, amount_cad}` (not income).
+  - `estimates[]` per open position in a self-directed account: `{account_id, security_id, quantity,
+    payments_per_year, latest_amount, latest_ex_date, currency, forward_income, forward_income_cad, forward_yield,
+    trailing_yield, yield_on_cost, reason}`; `reason` (`no_recent_dividends`, `no_dividend_data`, `fx_missing`) when
+    there is no estimate. `forward`: `{income, yield, yield_on_cost, excluded}`.
+  - `schedule[]`: `{account_id, security_id, ex_date, pay_date (null: unknown), currency, amount, amount_cad}` for
+    the next 12 months, by ex-date. Every estimate is labelled as such on the page.
+
 ### Holdings API (FR-7, D-38)
 Both routes need a session; the request runs in `WithUser`, so RLS limits ledger and accounts to the user. The whole
 ledger is replayed (`internal/calc`) and then cut to the scope, because carried cost crosses accounts. Decimals are

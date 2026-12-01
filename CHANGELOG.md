@@ -4,6 +4,27 @@ Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
 
+## ver-0.6.0 (2026-12-01)
+M6 Income: dividend, distribution and interest income with withholding tax, trailing and forward income, yields and
+the upcoming payment schedule (D-41).
+- E2E for income (#37, AC-9): `ac9-income.spec.ts` with a seventh synthetic user per browser and
+  `testdata/questrade/synthetic_income` (numbers worked by hand in its README) on recorded payers with dividends
+  (`QZIN.TO`, `ZZIN`): the paid and forward summaries, income by period, top holdings, forward income by position,
+  upcoming payments, payments with withholding and one without an FX rate, and isolation between users.
+- Income API and page (#36, FR-10, AC-9, D-41): `GET /api/income?scope=` reads the scope's income rows,
+  the holdings replay and the provider's dividends: payments, totals, trailing 12 months, groupings, top holdings,
+  return of capital, forward income per position and the upcoming schedule. The new Income page (nav "Income"):
+  paid-income and forward-income summaries, net income by month, income by year, quarter or month, top income
+  holdings with their share, forward income by position and upcoming payments (each labelled "estimate"; yield on
+  cost as a historical personal metric), income by account and currency, payments with DRIP shares, and return of
+  capital.
+- Income calculations (#35, FR-10, D-41): `internal/income` derives payments (dividend, distribution,
+  interest; gross, withholding, net, DRIP shares and amount; unlinked tax as withholding adjustments; return of capital
+  apart), CAD amounts at the broker or Bank of Canada rate (unknown ones flagged and counted), groupings by month,
+  quarter, year, account, security and currency, trailing 12 months and each security's share, and estimates from
+  the provider's dividends: payments per year, forward income and yield, trailing yield, yield on cost and the
+  upcoming schedule with pay dates from the user's own lag. Golden fixture `synthetic/income`.
+
 ## ver-0.5.1 (2026-12-01)
 M5 Performance, completed: per-security returns on the security page.
 - Per-security returns (#88, FR-9, D-4, D-40): the security page shows the time-weighted return per period (YTD,

@@ -1,6 +1,6 @@
 # Decisions and PRD review
 
-Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23).
+Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23). D-41 confirmed 2026-12-01 (Q-24).
 Source of requirements: `chatgpt/docs/portfolio-tracker-requirements.md` (the PRD).
 This file records (a) where the PRD needs clarification or a change and (b) every design decision taken to satisfy it.
 Each decision has an ID; specs reference them as `D-n`. Superseded decisions stay here, marked as such.
@@ -429,6 +429,40 @@ Proposed 2026-11-30 for M5 (issues #31-#34); confirmed by Oliver 2026-11-30 (Q-2
   number of days affected (NFR-4); a return that cannot be computed is "Not available" with the reason, never 0%
   (D-5).
 - **CAD only.** The reporting currency stays CAD in M5; USD and EUR reporting (D-6) comes later.
+
+### D-41 Income in M6
+Proposed 2026-12-01 for M6 (issues #35-#37); confirmed by Oliver 2026-12-01 (Q-24).
+- **A payment.** Each DIVIDEND, DISTRIBUTION and INTEREST row is one payment on its trade date (the pay date). Kind:
+  interest; distribution (a DISTRIBUTION row, or a DIVIDEND of an ETF, fund or REIT, since Wealthsimple calls every
+  payment a dividend); else dividend. Gross = `gross_amount`, else `net_amount`; withholding = the tax attributed to
+  it (`withholding_tax`, D-37) plus any difference between gross and `net_amount`; net = gross - withholding. A tax
+  row linked to no dividend (unlinked tax, a non-resident tax rebate) is its own line, "withholding adjustment"
+  (gross 0), so gross - withholding always equals the cash received. A DIVIDEND that shares its group with a DRIP
+  row shows the DRIP's shares and amount; it stays income (neither broker's export has DRIP rows so far, so this
+  shows once a DRIP row is in the ledger). Return of capital is listed separately and is not income (it lowers book
+  value, D-38). Special distributions cannot be identified in either broker's export yet and are not reported
+  separately.
+- **CAD.** A payment converts at its broker rate, else the Bank of Canada rate of its pay date (D-6), as Holdings
+  does. Without a rate its CAD amounts are unknown, flagged `fx_missing`, and totals say how many payments they
+  leave out (NFR-4).
+- **Groupings.** Month, quarter, year, account, security and payment currency, gross, withholding and net; trailing
+  12 months (pay dates after the same day a year ago, up to today); top 10 securities and each security's share of
+  trailing income (concentration by issuer: a security is its own issuer, a GIC its issuing bank). Sector and region
+  need the classification of M7 and are added there. A managed account's payments show as one line, "<account>
+  portfolio" (D-14).
+- **Estimates** (labelled "estimate" everywhere), from the provider's per-share dividends by ex-date
+  (`market.dividend_events`) for open positions in self-directed accounts:
+  - payments per year: the number of ex-dates in the year up to the latest, rounded to 1, 2, 4 or 12; a security
+    whose latest ex-date is more than 1.5 payment intervals ago has no estimate ("no recent dividends");
+  - forward income = quantity x latest amount x payments per year, in CAD at the current rate; forward yield =
+    forward income / market value; trailing yield = per-share amounts with an ex-date in the last 12 months /
+    current price;
+  - yield on cost = forward income / book value in CAD, labelled "historical personal metric";
+  - a GIC: forward income = principal x rate until its maturity; no schedule;
+  - upcoming schedule for the next 12 months: ex-dates stepped from the latest by 12 / payments-per-year months,
+    amount = quantity now x latest amount; pay date = ex-date + the median days from ex-date to the user's own past
+    payments of that security (0-45 days), else unknown (listed by ex-date).
+- **Scopes.** All accounts, registered, non-registered and each account, as Holdings (calculations.md).
 
 ## Open questions
 
