@@ -144,7 +144,7 @@ CREATE TABLE core.recalc_market_seen (
 );
 INSERT INTO core.recalc_market_seen DEFAULT VALUES;
 
--- Closes and daily rates written since the last call (and at least a minute ago, so a write still in progress is
+-- Closes and daily rates written since the last call (and at least 10 seconds ago, so a write still in progress is
 -- not skipped): every account holding such a security, or with rows or securities in such a currency, from the
 -- earliest new day. Returns the number of accounts queued.
 CREATE FUNCTION core.recalc_mark_market() RETURNS integer
@@ -152,7 +152,7 @@ LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $$
 DECLARE
     seen  core.recalc_market_seen;
-    upto  timestamptz := now() - interval '1 minute';
+    upto  timestamptz := now() - interval '10 seconds';
     n     integer := 0;
     m     integer;
 BEGIN
