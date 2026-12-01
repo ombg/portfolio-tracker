@@ -144,6 +144,15 @@ func (s *Store) Income(ctx context.Context, userID uuid.UUID, sc Scope) (*Income
 		id := e.SecurityID.String()
 		in.Events[id] = append(in.Events[id], income.Event{ExDate: e.ExDate, Amount: e.Amount, Currency: e.Currency})
 	}
+	// Positions by account name, then security, so the estimates and the schedule read the same every time.
+	sort.SliceStable(in.Holdings, func(i, j int) bool {
+		a, b := in.Holdings[i], in.Holdings[j]
+		an, bn := in.Accounts[a.AccountID].Name, in.Accounts[b.AccountID].Name
+		if an != bn {
+			return an < bn
+		}
+		return label(st.securities[uuid.MustParse(a.SecurityID)]) < label(st.securities[uuid.MustParse(b.SecurityID)])
+	})
 	rep.Report = income.Compute(in)
 	for id := range named {
 		rep.Securities = append(rep.Securities, st.securities[id])

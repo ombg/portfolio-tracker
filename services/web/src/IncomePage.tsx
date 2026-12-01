@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { api, type HeldSecurity, type IncomeAmounts, type IncomeGroup, type IncomeReport } from "./api";
-import { money, percent, quantity } from "./format";
+import { money, percent, quantity, unitCost } from "./format";
 
 // Income (FR-10, AC-9, D-41): paid income by period, account, security and currency, trailing 12 months, and the
 // estimates (forward income, yields, the upcoming schedule), each labelled "estimate". A CAD amount without an FX
@@ -327,7 +327,7 @@ function Estimates({ r }: { r: IncomeReport }) {
                   <span className="sub">–</span>
                 ) : (
                   <span title={`ex-date ${e.latest_ex_date}`}>
-                    {e.latest_amount} {e.currency}
+                    {unitCost(e.latest_amount)} {e.currency}
                   </span>
                 )}
               </td>
