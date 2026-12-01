@@ -279,8 +279,8 @@ run as a role that can bypass RLS (D-35). Errors use the same `{"error", "messag
    date), corrections (from the earliest date the row has had), price overrides (the accounts with that security)
    and FX overrides (all the user's accounts), from the override's day; removing an override queues the same.
 2. A goroutine worker in portfolio-api (`internal/performance`, every minute) calls `core.recalc_mark_market()`
-   (closes and daily rates written since its last call queue the accounts that hold the security or use the
-   currency) and `core.recalc_pending(yesterday)` (accounts whose cache ends before yesterday), then refreshes each
+   (closes and daily rates written since its last call, looking 10 seconds further back so a late commit is not
+   missed, queue the accounts that hold the security or use the currency) and `core.recalc_pending(yesterday)` (accounts whose cache ends before yesterday), then refreshes each
    user with work. Both functions run with definer rights and return only counts and user ids (D-39 pattern).
 3. A refresh runs per user under RLS, one at a time (advisory lock): it replays the user's whole ledger and rewrites
    each queued account's `daily_values` and `daily_positions` from its `from_date` to yesterday (America/Toronto),

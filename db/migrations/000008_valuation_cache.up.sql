@@ -144,15 +144,17 @@ CREATE TABLE core.recalc_market_seen (
 );
 INSERT INTO core.recalc_market_seen DEFAULT VALUES;
 
--- Closes and daily rates written since the last call (and at least 10 seconds ago, so a write still in progress is
--- not skipped): every account holding such a security, or with rows or securities in such a currency, from the
--- earliest new day. Returns the number of accounts queued.
+-- Closes and daily rates written since the last call: every account holding such a security, or with rows or
+-- securities in such a currency, from the earliest new day. fetched_at is its transaction's start, so a write that
+-- commits late can carry a time before the last one seen: each call looks 10 seconds further back than that (rows in
+-- the overlap are queued again, which is harmless). A request therefore never reads the cache without the closes it
+-- can already see. Returns the number of accounts queued.
 CREATE FUNCTION core.recalc_mark_market() RETURNS integer
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog, pg_temp
 AS $$
 DECLARE
     seen  core.recalc_market_seen;
-    upto  timestamptz := now() - interval '10 seconds';
+    overlap interval := interval '10 seconds';
     n     integer := 0;
     m     integer;
 BEGIN
@@ -161,7 +163,7 @@ BEGIN
     WITH new_closes AS (
         SELECT p.security_id, min(p.trade_date) AS day
         FROM market.prices p
-        WHERE p.kind = 'close' AND p.fetched_at > seen.prices_seen AND p.fetched_at <= upto
+        WHERE p.kind = 'close' AND p.fetched_at > seen.prices_seen - overlap
         GROUP BY p.security_id
     ), hit AS (
         SELECT t.user_id, t.account_id, min(c.day) AS day
@@ -174,7 +176,7 @@ BEGIN
     WITH new_rates AS (
         SELECT r.base, min(r.rate_date) AS day
         FROM market.fx_rates r
-        WHERE r.kind = 'daily' AND r.quote = 'CAD' AND r.fetched_at > seen.rates_seen AND r.fetched_at <= upto
+        WHERE r.kind = 'daily' AND r.quote = 'CAD' AND r.fetched_at > seen.rates_seen - overlap
         GROUP BY r.base
     ), hit AS (
         SELECT t.user_id, t.account_id, min(r.day) AS day
@@ -187,10 +189,10 @@ BEGIN
     n := n + m;
 
     UPDATE core.recalc_market_seen SET
-        prices_seen = greatest(prices_seen, coalesce((SELECT max(fetched_at) FROM market.prices
-                                                      WHERE kind = 'close' AND fetched_at <= upto), prices_seen)),
-        rates_seen = greatest(rates_seen, coalesce((SELECT max(fetched_at) FROM market.fx_rates
-                                                    WHERE kind = 'daily' AND fetched_at <= upto), rates_seen));
+        prices_seen = greatest(prices_seen, coalesce((SELECT max(fetched_at) FROM market.prices WHERE kind = 'close'),
+                                                     prices_seen)),
+        rates_seen = greatest(rates_seen, coalesce((SELECT max(fetched_at) FROM market.fx_rates WHERE kind = 'daily'),
+                                                   rates_seen));
     RETURN n;
 END
 $$;
