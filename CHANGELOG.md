@@ -3,6 +3,13 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- Income API and page (#36, FR-10, AC-9, D-41 proposed): `GET /api/income?scope=` reads the scope's income rows,
+  the holdings replay and the provider's dividends: payments, totals, trailing 12 months, groupings, top holdings,
+  return of capital, forward income per position and the upcoming schedule. The new Income page (nav "Income"):
+  paid-income and forward-income summaries, net income by month, income by year, quarter or month, top income
+  holdings with their share, forward income by position and upcoming payments (each labelled "estimate"; yield on
+  cost as a historical personal metric), income by account and currency, payments with DRIP shares, and return of
+  capital.
 - Income calculations (#35, FR-10, D-41 proposed): `internal/income` derives payments (dividend, distribution,
   interest; gross, withholding, net, DRIP shares and amount; unlinked tax as withholding adjustments; return of capital
   apart), CAD amounts at the broker or Bank of Canada rate (unknown ones flagged and counted), groupings by month,
