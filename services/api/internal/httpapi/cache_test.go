@@ -37,7 +37,7 @@ func newCacheHarness(t *testing.T) *cacheHarness {
 	return h
 }
 
-// close stores a provider close written two minutes ago (recalc_mark_market waits 10 seconds for writes in progress).
+// close stores a provider close written two minutes ago (outside the market mark's 10-second overlap).
 func (h *cacheHarness) close(sec uuid.UUID, day, price string) {
 	h.t.Helper()
 	h.exec(`INSERT INTO market.prices (security_id, kind, trade_date, observed_at, price, currency, source, fetched_at)
@@ -45,6 +45,12 @@ func (h *cacheHarness) close(sec uuid.UUID, day, price string) {
 		        now() - interval '2 minutes')
 		ON CONFLICT (security_id, trade_date, source) WHERE kind = 'close'
 		DO UPDATE SET price = EXCLUDED.price, fetched_at = EXCLUDED.fetched_at`, sec, day, price)
+}
+
+// age moves every stored close an hour back, out of the market mark's overlap, as if written long ago.
+func (h *cacheHarness) age() {
+	h.t.Helper()
+	h.exec("UPDATE market.prices SET fetched_at = fetched_at - interval '1 hour'")
 }
 
 func (h *cacheHarness) queue() map[uuid.UUID]string {
@@ -217,6 +223,7 @@ func TestCacheMarksOverridesMarketDataAndRollover(t *testing.T) {
 	if err := h.perf.Tick(ctx); err != nil { // the earlier close is seen once, here
 		t.Fatal(err)
 	}
+	h.age()
 	h.close(secS1, "2025-02-03", "25")
 	if err := db.AsRequestRole(ctx, h.store.Pool, func(tx pgx.Tx) error {
 		n, err := dbq.New(tx).MarkMarketDirty(ctx)
@@ -306,5 +313,44 @@ func TestCacheTriggersForCorrectionsAndFXOverrides(t *testing.T) {
 		VALUES ($1, 'USD', '2025-03-20', 1.5, 'synthetic')`, h.userA)
 	if q := h.queue(); len(q) != 3 || q[tfsa] != "2025-03-20" || q[robo] != "2025-03-20" {
 		t.Fatalf("queue after an FX override: %v", q)
+	}
+}
+
+// A close written just now is seen by the next mark at once, and again within the overlap (a write that committed
+// late must not be missed), so a request never reads the cache without the closes it can see.
+func TestCacheMarksAFreshCloseAtOnce(t *testing.T) {
+	h := newCacheHarness(t)
+	h.seedPortfolio()
+	h.close(secS1, "2025-01-10", "20")
+	ctx := context.Background()
+	if err := h.perf.Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	h.age()
+	h.exec(`INSERT INTO market.prices (security_id, kind, trade_date, observed_at, price, currency, source)
+		VALUES ($1, 'close', '2025-03-03', '2025-03-03 21:00Z', 33, 'CAD', 'yahoo')`, secS1)
+	mark := func() int32 {
+		var n int32
+		if err := db.AsRequestRole(ctx, h.store.Pool, func(tx pgx.Tx) error {
+			var err error
+			n, err = dbq.New(tx).MarkMarketDirty(ctx)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	if n := mark(); n != 3 {
+		t.Fatalf("fresh close queued %d accounts", n)
+	}
+	if q := h.queue(); q[tfsa] != "2025-03-03" {
+		t.Fatalf("queue %v", q)
+	}
+	h.refresh(h.userA)
+	if d := h.cached(tfsa)["2025-03-03"]; !sameDec(d.mv, "830") {
+		t.Errorf("TFSA with the fresh close: %+v", d)
+	}
+	if n := mark(); n != 3 { // still inside the overlap
+		t.Errorf("second mark within the overlap queued %d", n)
 	}
 }
