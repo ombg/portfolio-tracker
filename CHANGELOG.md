@@ -3,6 +3,12 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- Income calculations (#35, FR-10, D-41 proposed): `internal/income` derives payments (dividend, distribution,
+  interest; gross, withholding, net, DRIP shares and amount; unlinked tax as withholding adjustments; return of capital
+  apart), CAD amounts at the broker or Bank of Canada rate (unknown ones flagged and counted), groupings by month,
+  quarter, year, account, security and currency, trailing 12 months and each security's share, and estimates from
+  the provider's dividends: payments per year, forward income and yield, trailing yield, yield on cost and the
+  upcoming schedule with pay dates from the user's own lag. Golden fixture `synthetic/income`.
 
 ## ver-0.5.1 (2026-12-01)
 M5 Performance, completed: per-security returns on the security page.

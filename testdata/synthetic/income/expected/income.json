@@ -1,0 +1,86 @@
+{
+  "_comment": "Worked by hand (calculations.md, Income; D-41). USD payments at the Bank of Canada rate of the pay date: p3 20/3/17 x 1.36 = 27.20/4.08/23.12, p6 x 1.40 = 28.00/4.20/23.80, p10 x 1.44 = 28.80/4.32/24.48, p15 x 1.37 = 27.40/4.11/23.29; the rebate p12 is a withholding adjustment: gross 0, withholding -3 x 1.38 = -4.14, net 4.14. p5 (EUR) has no rate: CAD unknown, left out and counted. 2024: 25 + 25 + 27.20 + 25 + 28.00 = 130.20 gross, 8.28 withholding. 2025: 30 + 8 + 40 + 28.80 + 30 + 0 + 12 + 1.50 + 27.40 + 12 = 189.70 gross, 4.32 - 4.14 + 4.11 = 4.29 withholding. Trailing 12 months (after 2024-06-30) leaves out p1. Shares of trailing net 282.33: QZDA 110, QZUS 98.83, GIC 40, QZET 24, the managed account 8, cash interest 1.50. Estimates: QZDA 4 ex-dates in the year to 2025-03-28 -> 4 a year, 100 x 0.30 x 4 = 120; trailing 0.25 + 0.30 + 0.30 = 0.85 / 21. QZUS 40 x 0.50 x 4 = 80 USD x 1.36 = 108.80; trailing 2.00 / 55. QZET 12 a year: 121 x 0.10 x 12 = 145.20; trailing 1.20 / 10.50. GIC 1000 x 4% = 40. QZOLD's last ex-date (2024-01-12) is more than 1.5 quarters ago: no estimate. Total forward 414 over the estimated positions' market value 7362.50 and book value 6910. Lags (ex-date to pay date): QZDA 18, 18, 18, 16, 18 -> 18; QZUS 18, 18, 17, 18 -> 18 (the rebate is not a payment); QZET 5, 2 -> 2 (lower middle). Schedule: from the latest ex-date every 12/n months, after today up to 2026-06-30. Yields tolerance 1e-9.",
+  "total": {"gross": "319.90", "withholding": "12.57", "net": "307.33", "payments": 16, "excluded": 1},
+  "trailing_12m": {"gross": "294.90", "withholding": "12.57", "net": "282.33", "payments": 15, "excluded": 1},
+  "by_year": [
+    {"key": "2024", "gross": "130.20", "withholding": "8.28", "net": "121.92", "payments": 6, "excluded": 1},
+    {"key": "2025", "gross": "189.70", "withholding": "4.29", "net": "185.41", "payments": 10, "excluded": 0}
+  ],
+  "by_quarter": [
+    {"key": "2024-Q2", "gross": "25", "withholding": "0", "net": "25", "payments": 1, "excluded": 0},
+    {"key": "2024-Q3", "gross": "52.20", "withholding": "4.08", "net": "48.12", "payments": 2, "excluded": 0},
+    {"key": "2024-Q4", "gross": "53.00", "withholding": "4.20", "net": "48.80", "payments": 3, "excluded": 1},
+    {"key": "2025-Q1", "gross": "106.80", "withholding": "4.32", "net": "102.48", "payments": 4, "excluded": 0},
+    {"key": "2025-Q2", "gross": "82.90", "withholding": "-0.03", "net": "82.93", "payments": 6, "excluded": 0}
+  ],
+  "by_month": [
+    {"key": "2024-04", "gross": "25", "withholding": "0", "net": "25", "payments": 1, "excluded": 0},
+    {"key": "2024-07", "gross": "25", "withholding": "0", "net": "25", "payments": 1, "excluded": 0},
+    {"key": "2024-09", "gross": "27.20", "withholding": "4.08", "net": "23.12", "payments": 1, "excluded": 0},
+    {"key": "2024-10", "gross": "25", "withholding": "0", "net": "25", "payments": 1, "excluded": 0},
+    {"key": "2024-11", "gross": null, "withholding": null, "net": null, "payments": 1, "excluded": 1},
+    {"key": "2024-12", "gross": "28.00", "withholding": "4.20", "net": "23.80", "payments": 1, "excluded": 0},
+    {"key": "2025-01", "gross": "30", "withholding": "0", "net": "30", "payments": 1, "excluded": 0},
+    {"key": "2025-02", "gross": "8", "withholding": "0", "net": "8", "payments": 1, "excluded": 0},
+    {"key": "2025-03", "gross": "68.80", "withholding": "4.32", "net": "64.48", "payments": 2, "excluded": 0},
+    {"key": "2025-04", "gross": "30", "withholding": "0", "net": "30", "payments": 1, "excluded": 0},
+    {"key": "2025-05", "gross": "12", "withholding": "-4.14", "net": "16.14", "payments": 2, "excluded": 0},
+    {"key": "2025-06", "gross": "40.90", "withholding": "4.11", "net": "36.79", "payments": 3, "excluded": 0}
+  ],
+  "by_account": [
+    {"key": "M", "gross": "8", "withholding": "0", "net": "8", "payments": 1, "excluded": 0},
+    {"key": "N", "gross": "176.50", "withholding": "0", "net": "176.50", "payments": 8, "excluded": 1},
+    {"key": "T", "gross": "135.40", "withholding": "12.57", "net": "122.83", "payments": 7, "excluded": 0}
+  ],
+  "by_currency": [
+    {"key": "CAD", "gross": "208.50", "withholding": "0", "net": "208.50", "payments": 10, "excluded": 0, "native": {"gross": "208.50", "withholding": "0", "net": "208.50"}},
+    {"key": "EUR", "gross": null, "withholding": null, "net": null, "payments": 1, "excluded": 1, "native": {"gross": "0.80", "withholding": "0", "net": "0.80"}},
+    {"key": "USD", "gross": "111.40", "withholding": "12.57", "net": "98.83", "payments": 5, "excluded": 0, "native": {"gross": "80", "withholding": "9", "net": "71"}}
+  ],
+  "by_security": [
+    {"key": "QZDA", "net": "135", "trailing_net": "110", "share": "0.389614989551"},
+    {"key": "QZUS", "net": "98.83", "trailing_net": "98.83", "share": "0.350051358340"},
+    {"key": "GIC1", "net": "40", "trailing_net": "40", "share": "0.141678178019"},
+    {"key": "QZET", "net": "24", "trailing_net": "24", "share": "0.085006906811"},
+    {"key": "account:M", "net": "8", "trailing_net": "8", "share": "0.028335635604"},
+    {"key": "interest", "net": "1.50", "trailing_net": "1.50", "share": "0.005312931676", "excluded": 1}
+  ],
+  "payments": {
+    "p3": {"kind": "dividend", "gross": "20", "withholding": "3", "net": "17", "gross_cad": "27.20", "withholding_cad": "4.08", "net_cad": "23.12"},
+    "p5": {"kind": "interest", "gross": "0.80", "withholding": "0", "net": "0.80", "gross_cad": null, "withholding_cad": null, "net_cad": null, "flags": ["fx_missing"]},
+    "p8": {"kind": "distribution", "gross": "8", "withholding": "0", "net": "8", "gross_cad": "8", "withholding_cad": "0", "net_cad": "8"},
+    "p12": {"kind": "withholding_adjustment", "gross": "0", "withholding": "-3", "net": "3", "gross_cad": "0", "withholding_cad": "-4.14", "net_cad": "4.14"},
+    "p13": {"kind": "distribution", "gross": "12", "withholding": "0", "net": "12", "gross_cad": "12", "withholding_cad": "0", "net_cad": "12", "drip_shares": "1", "drip_amount": "12"}
+  },
+  "return_of_capital": [{"id": "r16", "amount": "2", "amount_cad": "2"}],
+  "estimates": {
+    "QZDA": {"payments_per_year": 4, "forward_income_cad": "120", "forward_yield": "0.057142857143", "trailing_yield": "0.040476190476", "yield_on_cost": "0.06"},
+    "QZUS": {"payments_per_year": 4, "forward_income": "80", "forward_income_cad": "108.80", "forward_yield": "0.036363636364", "trailing_yield": "0.036363636364", "yield_on_cost": "0.040296296296"},
+    "QZET": {"payments_per_year": 12, "forward_income_cad": "145.20", "forward_yield": "0.114285714286", "trailing_yield": "0.114285714286", "yield_on_cost": "0.12"},
+    "GIC1": {"payments_per_year": 1, "forward_income_cad": "40", "forward_yield": "0.04", "trailing_yield": null, "yield_on_cost": "0.04"},
+    "QZOLD": {"reason": "no_recent_dividends", "forward_income_cad": null, "trailing_yield": "0"}
+  },
+  "forward": {"income": "414", "yield": "0.056230899830", "yield_on_cost": "0.059913169320", "excluded": 1},
+  "schedule": [
+    {"security": "QZET", "ex_date": "2025-07-25", "pay_date": "2025-07-27", "amount": "12.10", "amount_cad": "12.10"},
+    {"security": "QZUS", "ex_date": "2025-08-23", "pay_date": "2025-09-10", "amount": "20", "amount_cad": "27.20"},
+    {"security": "QZET", "ex_date": "2025-08-25", "pay_date": "2025-08-27", "amount": "12.10", "amount_cad": "12.10"},
+    {"security": "QZET", "ex_date": "2025-09-25", "pay_date": "2025-09-27", "amount": "12.10", "amount_cad": "12.10"},
+    {"security": "QZDA", "ex_date": "2025-09-28", "pay_date": "2025-10-16", "amount": "30", "amount_cad": "30"},
+    {"security": "QZET", "ex_date": "2025-10-25", "pay_date": "2025-10-27", "amount": "12.10", "amount_cad": "12.10"},
+    {"security": "QZUS", "ex_date": "2025-11-23", "pay_date": "2025-12-11", "amount": "20", "amount_cad": "27.20"},
+    {"security": "QZET", "ex_date": "2025-11-25", "pay_date": "2025-11-27", "amount": "12.10", "amount_cad": "12.10"},
+    {"security": "QZET", "ex_date": "2025-12-25", "pay_date": "2025-12-27", "amount": "12.10", "amount_cad": "12.10"},
+    {"security": "QZDA", "ex_date": "2025-12-28", "pay_date": "2026-01-15", "amount": "30", "amount_cad": "30"},
+    {"security": "QZET", "ex_date": "2026-01-25", "pay_date": "2026-01-27", "amount": "12.10", "amount_cad": "12.10"},
+    {"security": "QZUS", "ex_date": "2026-02-23", "pay_date": "2026-03-13", "amount": "20", "amount_cad": "27.20"},
+    {"security": "QZET", "ex_date": "2026-02-25", "pay_date": "2026-02-27", "amount": "12.10", "amount_cad": "12.10"},
+    {"security": "QZET", "ex_date": "2026-03-25", "pay_date": "2026-03-27", "amount": "12.10", "amount_cad": "12.10"},
+    {"security": "QZDA", "ex_date": "2026-03-28", "pay_date": "2026-04-15", "amount": "30", "amount_cad": "30"},
+    {"security": "QZET", "ex_date": "2026-04-25", "pay_date": "2026-04-27", "amount": "12.10", "amount_cad": "12.10"},
+    {"security": "QZUS", "ex_date": "2026-05-23", "pay_date": "2026-06-10", "amount": "20", "amount_cad": "27.20"},
+    {"security": "QZET", "ex_date": "2026-05-25", "pay_date": "2026-05-27", "amount": "12.10", "amount_cad": "12.10"},
+    {"security": "QZET", "ex_date": "2026-06-25", "pay_date": "2026-06-27", "amount": "12.10", "amount_cad": "12.10"},
+    {"security": "QZDA", "ex_date": "2026-06-28", "pay_date": "2026-07-16", "amount": "30", "amount_cad": "30"}
+  ]
+}
