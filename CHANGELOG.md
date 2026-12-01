@@ -4,6 +4,14 @@ Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
 
+## ver-0.5.1 (2026-12-01)
+M5 Performance, completed: per-security returns on the security page.
+- Per-security returns (#88, FR-9, D-4, D-40): the security page shows the time-weighted return per period (YTD,
+  each year, since inception) and the money-weighted return per account and combined across the self-directed
+  accounts; buys count at the start of a day, sales and income at its end. `GET /api/securities/{id}/performance`.
+  Golden fixture `synthetic/security_returns`. The money-weighted period of a position closed early ends with its
+  sale.
+
 ## ver-0.5.0 (2026-12-01)
 M5 Performance: AC-6 and AC-7 pass in the browser (Chromium, Firefox, WebKit).
 - E2E for performance (#34, AC-6, AC-7): `ac6-performance.spec.ts` with a sixth synthetic user per browser and

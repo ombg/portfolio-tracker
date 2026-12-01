@@ -152,6 +152,22 @@ test("AC-7: YTD and annual time-weighted returns and the money-weighted return, 
   ).toHaveAttribute("title", "2025-01-01 to 2025-11-27");
 });
 
+test("FR-9: the security page shows the ETF's returns per account and combined", async ({ page }) => {
+  await signIn(page);
+  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  const holdings = await (await page.request.get("/api/holdings")).json();
+  const etf = holdings.securities.find((s: { security: { symbol: string } }) => s.security.symbol === "QZPF");
+  await page.goto(`/#/securities/${etf.security.id}`);
+  // Per security: buys at the day's close, so each price step is +10%; the TFSA's since 2024-01-02 (21% over 696
+  // days, annualised), the margin account's since 2025-02-03. Money-weighted: -1000, -1100, -550, +3025 (11.41% a
+  // year); the TFSA's flows are its account's (11.05%); the margin account's -1100, +1210 (10.00%).
+  await expectRows(page.getByRole("table", { name: "Security returns" }), [
+    ["All accounts", "10.00%", "10.00%", "10.51% /yr", "11.41% /yr"],
+    [MARGIN, "10.00%", "–", "10.00%", "10.00%"],
+    [TFSA, "10.00%", "10.00%", "10.51% /yr", "11.05% /yr"],
+  ]);
+});
+
 test("FR-1: another user sees none of these values", async ({ page }, testInfo) => {
   const mine = await (async () => {
     await signIn(page);

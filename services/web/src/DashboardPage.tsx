@@ -23,6 +23,7 @@ const REASON_TEXT: Record<string, string> = {
   too_few_flows: "too few cash flows",
   one_sign: "cash flows all in one direction",
   no_root: "no solution",
+  no_value: "a day in the period has a position without any value",
 };
 
 const SCOPE_TEXT: Record<string, string> = {
@@ -48,7 +49,7 @@ function QualityTag({ q }: { q: Quality }) {
   );
 }
 
-function periodName(key: string): string {
+export function periodName(key: string): string {
   if (key === "ytd") return "YTD";
   if (key === "inception") return "Since inception";
   return key;

@@ -126,3 +126,43 @@ func TestPerformanceScopesAndIsolation(t *testing.T) {
 		t.Errorf("signed out: %d", rec.Code)
 	}
 }
+
+// Per-security returns (#88): per account (the managed one too) and combined without the managed account (D-14).
+func TestSecurityPerformance(t *testing.T) {
+	h := newPerformanceHarness(t)
+	h.seedPortfolio()
+	h.close(secS1, "2025-01-10", "20")
+	h.close(secS1, "2025-02-10", "30")
+	h.close(secS1, "2025-03-31", "32")
+
+	rec := h.do(http.MethodGet, "/api/securities/"+secS1.String()+"/performance", "", h.a)
+	wantStatus(t, rec, http.StatusOK, "")
+	rep := decodeJSON[performance.SecurityReport](t, rec)
+	if rep.AsOf != "2025-04-05" || len(rep.Accounts) != 3 || rep.Combined == nil {
+		t.Fatalf("as_of %s accounts %d combined %v", rep.AsOf, len(rep.Accounts), rep.Combined)
+	}
+	// Non-registered, by hand: 5 bought at 30 (the day's close, no commission), worth 5 x 32 on 03-31 plus the
+	// dividend of 1.50 that day: (160 + 1.5) / 150 - 1 = 0.076667.
+	var nr *performance.AccountReturns
+	for i := range rep.Accounts {
+		if rep.Accounts[i].Account.ID == nonr {
+			nr = &rep.Accounts[i]
+		}
+	}
+	if nr == nil || len(nr.Returns) != 2 || nr.Returns[1].Key != "inception" {
+		t.Fatalf("non-registered %+v", nr)
+	}
+	if r := nr.Returns[1].TWR.Return; r == nil || r.Round(6).String() != "0.076667" {
+		t.Errorf("non-registered TWR %v", r)
+	}
+	if len(rep.Combined.Excluded) != 1 || rep.Combined.Excluded[0].AccountID != robo {
+		t.Errorf("combined excluded %+v", rep.Combined.Excluded)
+	}
+
+	wantStatus(t, h.do(http.MethodGet, "/api/securities/"+secB.String()+"/performance", "", h.a), http.StatusNotFound,
+		"not_found")
+	wantStatus(t, h.do(http.MethodGet, "/api/securities/nope/performance", "", h.a), http.StatusNotFound, "not_found")
+	b := h.secondUser()
+	wantStatus(t, h.do(http.MethodGet, "/api/securities/"+secS1.String()+"/performance", "", b), http.StatusNotFound,
+		"not_found")
+}

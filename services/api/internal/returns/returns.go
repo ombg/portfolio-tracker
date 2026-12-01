@@ -10,12 +10,14 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-// Day is a scope's end-of-day value and the day's external flows (+ in, - out), both in CAD, with the day's flags.
+// Day is a scope's end-of-day value and the day's external flows (+ in, - out) at the start of the day, both in CAD,
+// with the day's flags. Out is what left at the end of the day (a security's sales and income, D-40; 0 for a scope).
 // Days are consecutive calendar days in date order.
 type Day struct {
 	Date  time.Time
 	Value decimal.Decimal
 	Flow  decimal.Decimal
+	Out   decimal.Decimal
 	Flags []string
 }
 
@@ -81,7 +83,7 @@ func (s *Series) Days() []Day { return s.days }
 // Inception is the first day with capital at work (a value or a flow), or false when there is none.
 func (s *Series) Inception() (time.Time, bool) {
 	for _, d := range s.days {
-		if !d.Value.IsZero() || !d.Flow.IsZero() {
+		if !d.Value.IsZero() || !d.Flow.IsZero() || !d.Out.IsZero() {
 			return d.Date, true
 		}
 	}
@@ -128,7 +130,7 @@ func result(from, to time.Time, days []Day) Result {
 	return Result{From: from.Format(time.DateOnly), To: to.Format(time.DateOnly), Quality: quality(days)}
 }
 
-// TWR is the time-weighted return over [from, to]; annualise asks for the annual rate when the period is longer than
+// TWR is the time-weighted return over [from, to], r_d = (V_d + Out_d) / (V_{d-1} + F_d) - 1; annualise asks for the annual rate when the period is longer than
 // 365 days (since inception, D-4).
 func (s *Series) TWR(from, to time.Time, annualise bool) Result {
 	days, prev := s.span(from, to)
@@ -141,7 +143,7 @@ func (s *Series) TWR(from, to time.Time, annualise bool) Result {
 			continue
 		}
 		worked = true
-		growth = growth.Mul(d.Value.DivRound(start, places)).Round(places)
+		growth = growth.Mul(d.Value.Add(d.Out).DivRound(start, places)).Round(places)
 	}
 	if !worked {
 		out.Reason = NoCapital
@@ -184,6 +186,9 @@ func (s *Series) MWR(from, to time.Time, annualised bool) Result {
 		if !d.Flow.IsZero() {
 			flows = append(flows, Flow{Date: d.Date, Amount: d.Flow.Neg()})
 		}
+		if !d.Out.IsZero() {
+			flows = append(flows, Flow{Date: d.Date, Amount: d.Out})
+		}
 	}
 	last := days[len(days)-1]
 	if !last.Value.IsZero() {
@@ -195,10 +200,11 @@ func (s *Series) MWR(from, to time.Time, annualised bool) Result {
 	}
 	// Since inception and longer than a year: the annual rate. Otherwise the period's own return, with the times
 	// as fractions of the period (D-40).
+	// The period runs from the first cash flow to the last (a position closed early ends with its sale).
+	span := int64(flows[len(flows)-1].Date.Sub(flows[0].Date).Hours() / 24)
 	unit := int64(daysYear)
-	if !annualised || last.Date.Sub(flows[0].Date).Hours()/24 <= daysYear {
-		unit = int64(last.Date.Sub(flows[0].Date).Hours() / 24)
-		annualised = false
+	if !annualised || span <= daysYear {
+		unit, annualised = span, false
 	}
 	r, reason := XIRR(flows, unit)
 	if r == nil {

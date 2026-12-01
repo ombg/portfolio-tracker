@@ -1,5 +1,7 @@
+import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { api, type LedgerRow, type Position, type SecurityDetail } from "./api";
+import { TYPE_LABELS, api, type LedgerRow, type PeriodReturns, type Position, type SecurityDetail } from "./api";
+import { Return, periodName } from "./DashboardPage";
 import {
   Amount,
   FlagTags,
@@ -159,6 +161,8 @@ function Detail({ d }: { d: SecurityDetail }) {
         </table>
       </div>
 
+      <SecurityReturns id={s.id} />
+
       {s.type !== "gic" && (
         <div className="card">
           <h2>Price overrides</h2>
@@ -291,4 +295,71 @@ function Source({ r }: { r: LedgerRow }) {
   const where = `${r.source.file_name ?? "file"}, row ${r.source.row_no ?? "?"}`;
   if (!r.source.import_id) return <>{where}</>;
   return <a href={href({ page: "import", id: r.source.import_id })}>{where}</a>;
+}
+
+/** Time-weighted and money-weighted returns of this security per account and combined (FR-9, D-4, D-40). */
+function SecurityReturns({ id }: { id: string }) {
+  const q = useQuery({ queryKey: ["security-performance", id], queryFn: () => api.securityPerformance(id) });
+  if (q.isPending) return <p className="status">Loading returns…</p>;
+  if (q.error) return <p className="error">Returns could not be loaded: {q.error.message}</p>;
+  const rows: { key: string; label: ReactNode; returns: PeriodReturns[] }[] = [];
+  if (q.data.combined) rows.push({ key: "combined", label: <strong>All accounts</strong>, returns: q.data.combined.returns });
+  for (const a of q.data.accounts) {
+    rows.push({
+      key: a.account.id,
+      label: (
+        <>
+          {a.account.name}{" "}
+          <span className="sub">
+            {TYPE_LABELS[a.account.type] ?? a.account.type}
+            {a.account.management === "robo" ? ", managed" : ""}
+          </span>
+        </>
+      ),
+      returns: a.returns,
+    });
+  }
+  const years = new Set<string>();
+  for (const r of rows) for (const p of r.returns) if (/^\d{4}$/.test(p.key)) years.add(p.key);
+  const periods = ["ytd", ...[...years].sort().reverse(), "inception"];
+  const find = (rs: PeriodReturns[], key: string) => rs.find((p) => p.key === key);
+  const excluded = q.data.combined?.excluded ?? [];
+  return (
+    <div className="card scroll">
+      <h2>Returns</h2>
+      <p className="sub">
+        Time-weighted in CAD: buys count at the start of a day, sales and income at its end; money-weighted since the
+        first buy.
+        {excluded.length > 0 && <> All accounts leaves out {excluded.map((e) => e.name).join(", ")} (managed).</>}
+      </p>
+      <table aria-label="Security returns">
+        <thead>
+          <tr>
+            <th scope="col">Account</th>
+            {periods.map((p) => (
+              <th key={p} scope="col" className="num">
+                {periodName(p)}
+              </th>
+            ))}
+            <th scope="col" className="num">Money-weighted, since inception</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.key}>
+              <th scope="row">{r.label}</th>
+              {periods.map((p) => (
+                <td key={p} className="num">
+                  <Return r={find(r.returns, p)?.twr} />
+                </td>
+              ))}
+              <td className="num">
+                <Return r={find(r.returns, "inception")?.mwr} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
 }
