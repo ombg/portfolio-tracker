@@ -1,6 +1,6 @@
 # Decisions and PRD review
 
-Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22).
+Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23).
 Source of requirements: `chatgpt/docs/portfolio-tracker-requirements.md` (the PRD).
 This file records (a) where the PRD needs clarification or a change and (b) every design decision taken to satisfy it.
 Each decision has an ID; specs reference them as `D-n`. Superseded decisions stay here, marked as such.
@@ -398,7 +398,7 @@ Proposed 2026-11-27 for M4 (issues #26-#30); confirmed by Oliver 2026-11-27 (Q-2
   `MARKET_DATA_PROVIDER=fixture` and a fixed clock, so `make e2e` needs no network.
 
 ### D-40 Performance in M5
-Proposed 2026-11-30 for M5 (issues #31-#34), for Oliver's review (Q-23).
+Proposed 2026-11-30 for M5 (issues #31-#34); confirmed by Oliver 2026-11-30 (Q-23).
 - **Daily cache.** `daily_positions` and `daily_values` hold one row per account and day (positions: per open
   security) from the account's first ledger row to yesterday in America/Toronto. Today is computed on read from the
   current prices and rates, as Holdings does. A recompute replays the whole ledger and rewrites the account's rows
@@ -431,5 +431,4 @@ Proposed 2026-11-30 for M5 (issues #31-#34), for Oliver's review (Q-23).
 
 ## Open questions
 
-- **Q-23** Confirm D-40 (performance in M5): the daily cache, a day's price and rate, the trade-price fallback,
-  flows, what is reported and data quality.
+None.
