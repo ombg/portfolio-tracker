@@ -121,3 +121,5 @@ Computed when the holdings are read (the daily cache arrives with M5, D-13):
   principal. Staleness comes from market-data's `stale_before`; when market-data does not answer it is unknown
   (`null`), not false. Weight = market value / the scope's priced market value (managed accounts included); the
   combined line has a value only when every open position in it has one.
+- A re-fetched close or daily rate that is unchanged keeps its `fetched_at`, so portfolio-api's valuation cache is
+  recomputed only for real changes (D-40, `architecture.md`, Valuation cache).

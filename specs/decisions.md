@@ -404,7 +404,8 @@ Proposed 2026-11-30 for M5 (issues #31-#34), for Oliver's review (Q-23).
   current prices and rates, as Holdings does. A recompute replays the whole ledger and rewrites the account's rows
   from the dirty date, so the result does not depend on where it starts (D-13). Commits, corrections, overrides and
   new provider closes or rates mark accounts dirty; a performance request first brings the caller's own dirty
-  accounts up to date (it never reads an outdated cache), and a background worker does the rest.
+  accounts up to date (it never reads an outdated cache), and a background worker does the rest. The cache is
+  derived, so portfolio-api may delete and rewrite it; the no-delete rule of D-35 stays for the ledger and imports.
 - **A day's price and rate.** The day's close, else the last close before it (weekends, holidays); the user's
   override of that day, or of a later day than the close, wins (D-39). A close more than 5 days older than the day
   flags the day `stale_price`. Rates the same with Bank of Canada daily rates and FX overrides (`stale_fx` when more

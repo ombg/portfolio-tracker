@@ -1,0 +1,17 @@
+DROP INDEX IF EXISTS market.fx_daily_fetched;
+DROP INDEX IF EXISTS market.prices_close_fetched;
+DROP FUNCTION IF EXISTS core.recalc_pending(date);
+DROP FUNCTION IF EXISTS core.recalc_mark_market();
+DROP TABLE IF EXISTS core.recalc_market_seen;
+DROP TRIGGER IF EXISTS recalc ON core.fx_overrides;
+DROP TRIGGER IF EXISTS recalc ON core.price_overrides;
+DROP TRIGGER IF EXISTS recalc ON core.transaction_corrections;
+DROP TRIGGER IF EXISTS recalc ON core.transactions;
+DROP FUNCTION IF EXISTS core.recalc_on_fx_override();
+DROP FUNCTION IF EXISTS core.recalc_on_price_override();
+DROP FUNCTION IF EXISTS core.recalc_on_corrections();
+DROP FUNCTION IF EXISTS core.recalc_on_transactions();
+DROP FUNCTION IF EXISTS core.recalc_enqueue(uuid, uuid, date);
+DROP TABLE IF EXISTS core.daily_positions;
+DROP TABLE IF EXISTS core.daily_values;
+DROP TABLE IF EXISTS core.recalc_queue;

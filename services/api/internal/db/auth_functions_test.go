@@ -207,8 +207,8 @@ func TestAuthFunctionsAreNotPublic(t *testing.T) {
 	if err := rows.Err(); err != nil {
 		t.Fatal(err)
 	}
-	if seen != 5 {
-		t.Fatalf("found %d SECURITY DEFINER functions in core, want 5 (update this test when adding one)", seen)
+	if seen != 7 { // + core.recalc_mark_market() and core.recalc_pending(date) (D-40)
+		t.Fatalf("found %d SECURITY DEFINER functions in core, want 7 (update this test when adding one)", seen)
 	}
 }
 
