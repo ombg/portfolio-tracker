@@ -274,9 +274,19 @@ run as a role that can bypass RLS (D-35). Errors use the same `{"error", "messag
 3. New securities or backfill requests from portfolio-api (`POST /internal/backfill`) fetch daily history from the
    security's first transaction date.
 
-### Valuation cache (D-13)
-A goroutine worker in portfolio-api drains `core.recalc_queue (account_id, from_date)` and rebuilds
-`daily_positions` and `daily_values` forward from `from_date`. Today's value is computed live from the latest quote.
+### Valuation cache (D-13, D-40)
+1. Triggers queue accounts in `core.recalc_queue (account_id, from_date)`: new ledger rows (from their earliest
+   date), corrections (from the earliest date the row has had), price overrides (the accounts with that security)
+   and FX overrides (all the user's accounts), from the override's day; removing an override queues the same.
+2. A goroutine worker in portfolio-api (`internal/performance`, every minute) calls `core.recalc_mark_market()`
+   (closes and daily rates written since its last call, looking 10 seconds further back so a late commit is not
+   missed, queue the accounts that hold the security or use the currency) and `core.recalc_pending(yesterday)` (accounts whose cache ends before yesterday), then refreshes each
+   user with work. Both functions run with definer rights and return only counts and user ids (D-39 pattern).
+3. A refresh runs per user under RLS, one at a time (advisory lock): it replays the user's whole ledger and rewrites
+   each queued account's `daily_values` and `daily_positions` from its `from_date` to yesterday (America/Toronto),
+   then removes the queue rows that were not queued again meanwhile.
+4. A performance request refreshes the caller first, so it never reads an outdated cache. Today is computed on read
+   from the current prices and rates. `API_NOW` fixes the clock for the e2e stack.
 
 ## Repository layout
 

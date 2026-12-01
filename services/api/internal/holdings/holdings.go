@@ -252,7 +252,7 @@ func (s *Store) load(ctx context.Context, userID uuid.UUID, extra func(q *dbq.Qu
 		}
 		txs := make([]calc.Tx, 0, len(rows))
 		for _, r := range rows {
-			txs = append(txs, toTx(r))
+			txs = append(txs, ToTx(r))
 			if r.TradeDate.After(st.lastDate[r.AccountID]) {
 				st.lastDate[r.AccountID] = r.TradeDate
 			}
@@ -338,7 +338,8 @@ func current(ls []dbq.HeldListingsRow) *dbq.HeldListingsRow {
 	return best
 }
 
-func toTx(r dbq.LedgerForReplayRow) calc.Tx {
+// ToTx turns a v_ledger row into the replay's input.
+func ToTx(r dbq.LedgerForReplayRow) calc.Tx {
 	t := calc.Tx{ID: r.ID.String(), AccountID: r.AccountID.String(), Type: r.Type, TradeDate: r.TradeDate,
 		Quantity: opt(r.Quantity), SplitRatio: opt(r.SplitRatio), Price: opt(r.Price), Commission: r.Commission,
 		GrossAmount: opt(r.GrossAmount), NetAmount: r.NetAmount, Currency: r.Currency, FXRateToCAD: opt(r.FxRateToCad)}

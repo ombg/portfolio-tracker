@@ -44,6 +44,41 @@ type CoreCurrency struct {
 	MinorUnits int16
 }
 
+type CoreDailyPosition struct {
+	UserID          uuid.UUID
+	AccountID       uuid.UUID
+	SecurityID      uuid.UUID
+	Date            time.Time
+	Quantity        decimal.Decimal
+	BookCurrency    *string
+	BookValueNative decimal.NullDecimal
+	BookValueRc     decimal.NullDecimal
+	Price           decimal.NullDecimal
+	PriceCurrency   *string
+	PriceSource     *string
+	PriceDate       *time.Time
+	PriceOverrideID *uuid.UUID
+	FxRate          decimal.NullDecimal
+	FxSource        *string
+	FxDate          *time.Time
+	MarketValueRc   decimal.NullDecimal
+	Flags           []string
+}
+
+type CoreDailyValue struct {
+	UserID         uuid.UUID
+	AccountID      uuid.UUID
+	Date           time.Time
+	MarketValueRc  decimal.Decimal
+	CashRc         decimal.Decimal
+	ExternalFlowRc decimal.Decimal
+	IncomeRc       decimal.Decimal
+	FeesRc         decimal.Decimal
+	Excluded       int32
+	Flags          []string
+	ComputedAt     time.Time
+}
+
 type CoreFxOverride struct {
 	ID           uuid.UUID
 	UserID       uuid.UUID
@@ -72,6 +107,19 @@ type CorePriceOverride struct {
 	Reason       string
 	CreatedAt    time.Time
 	SupersededAt *time.Time
+}
+
+type CoreRecalcMarketSeen struct {
+	One        bool
+	PricesSeen time.Time
+	RatesSeen  time.Time
+}
+
+type CoreRecalcQueue struct {
+	AccountID  uuid.UUID
+	UserID     uuid.UUID
+	FromDate   time.Time
+	EnqueuedAt time.Time
 }
 
 type CoreSecurity struct {

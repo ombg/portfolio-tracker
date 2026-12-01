@@ -3,6 +3,13 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- Valuation cache (#31, D-13, D-40): migration 000008 with `core.daily_values`, `core.daily_positions` and
+  `core.recalc_queue`. Triggers queue accounts when ledger rows, corrections or price/FX overrides are added (or an
+  override removed); a worker in portfolio-api (every minute) queues accounts for new provider closes and daily rates
+  and for the day rolling over, and rewrites each queued account's days from the queued date to yesterday from a
+  replay of the whole ledger. Cross-user work goes through two definer functions that return only counts and user
+  ids. `API_NOW` fixes portfolio-api's clock in the e2e stack. market-data keeps `fetched_at` of an unchanged close
+  or rate, so the cache recomputes only for real changes.
 - Return calculations (#32, part of #31, D-40 proposed): `internal/returns` (time-weighted return chained daily,
   money-weighted return by Newton-Raphson with bisection, in decimals; YTD, calendar years and since inception,
   annualised only beyond a year; flags counted per day; "not available" with a reason) and `internal/daily` (each

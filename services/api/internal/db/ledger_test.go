@@ -460,7 +460,10 @@ func TestNoRoleMayDeleteOrRewriteTheLedger(t *testing.T) {
 			t.Fatal(err)
 		}
 		checked++
-		if canDelete {
+		// The valuation cache is derived and rebuilt by portfolio-api (D-40), unlike the ledger and imports.
+		derived := role == "pt_app" && (table == "core.recalc_queue" || table == "core.daily_values" ||
+			table == "core.daily_positions")
+		if canDelete && !derived {
 			t.Errorf("%s may DELETE or TRUNCATE %s (NFR-3)", role, table)
 		}
 		if canRewrite {
