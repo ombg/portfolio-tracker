@@ -438,9 +438,10 @@ Proposed 2026-12-01 for M6 (issues #35-#37), for Oliver's review (Q-24).
   it (`withholding_tax`, D-37) plus any difference between gross and `net_amount`; net = gross - withholding. A tax
   row linked to no dividend (unlinked tax, a non-resident tax rebate) is its own line, "withholding adjustment"
   (gross 0), so gross - withholding always equals the cash received. A DIVIDEND that shares its group with a DRIP
-  row shows the DRIP's shares and amount; it stays income. Return of capital is listed separately and is not income
-  (it lowers book value, D-38). Special distributions cannot be identified in either broker's export yet and are not
-  reported separately.
+  row shows the DRIP's shares and amount; it stays income (neither broker's export has DRIP rows so far, so this
+  shows once a DRIP row is in the ledger). Return of capital is listed separately and is not income (it lowers book
+  value, D-38). Special distributions cannot be identified in either broker's export yet and are not reported
+  separately.
 - **CAD.** A payment converts at its broker rate, else the Bank of Canada rate of its pay date (D-6), as Holdings
   does. Without a rate its CAD amounts are unknown, flagged `fx_missing`, and totals say how many payments they
   leave out (NFR-4).
