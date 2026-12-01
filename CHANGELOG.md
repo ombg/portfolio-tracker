@@ -3,6 +3,9 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+
+## ver-0.4.0 (2026-11-30)
+M4 Market data: AC-12 and AC-13 pass in the browser (Chromium, Firefox, WebKit).
 - E2E for market data (#30, AC-12, AC-13): `ac12-market-data.spec.ts` with a fifth synthetic user per browser,
   `testdata/questrade/synthetic_market` and recorded provider responses in `testdata/market/e2e` (now the e2e
   stack's fixture folder, separate from the market-data unit-test recordings): status card, valuation basis and
@@ -41,6 +44,7 @@ Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
   so a run can be Partial; TSX and NYSE trading calendars and the stale rule (D-3). Tests replay recorded responses
   (`testdata/market/recorded`) without network (`make market-data-test`, part of `make test`); `make market-probe`
   checks the live providers by hand.
+
 ## ver-0.3.0 (2026-11-27)
 M3 Holdings & cash: AC-8 passes in the browser (Chromium, Firefox, WebKit).
 - Playwright acceptance tests for holdings (`ac8-holdings.spec.ts`, #25): AC-8 with the new synthetic export
