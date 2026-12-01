@@ -23,7 +23,7 @@ test.beforeAll(({}, testInfo) => {
 });
 
 async function signIn(page: Page) {
-  await page.goto("/");
+  await page.goto("/#/accounts");
   await page.getByLabel("Email").fill(user.email);
   await page.getByLabel("Password").fill(user.password);
   await page.getByRole("button", { name: "Sign in" }).click();
@@ -265,7 +265,7 @@ test("AC-4: a discarded file can be uploaded again and duplicates nothing", asyn
 });
 
 test("FR-1: another user sees none of these imports", async ({ page }, testInfo) => {
-  await page.goto("/");
+  await page.goto("/#/accounts");
   await page.getByLabel("Email").fill(`e2e-b-${testInfo.project.name}@example.test`);
   await page.getByLabel("Password").fill(process.env.E2E_PASSWORD_B ?? "");
   await page.getByRole("button", { name: "Sign in" }).click();

@@ -82,7 +82,8 @@ Per account and day, from the account's first ledger row to yesterday (America/T
   rows and so flows (D-24). Rows are converted with their broker rate, else the rate of their day.
 - `income_rc` (DIVIDEND, DISTRIBUTION, INTEREST, WITHHOLDING_TAX net) and `fees_rc` (FEE net) are recorded for
   display; they are already in cash and are not flows (D-21).
-- A scope's day is the sum over its accounts; its flags are the union.
+- A scope's day is the sum over its accounts; its flags are the union. A day missing from the cache (it should not
+  happen) counts as empty with the flag `not_computed`, never silently.
 
 ## Time-weighted return (FR-9, D-4)
 For a scope and a period [start, end] of days:

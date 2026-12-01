@@ -23,7 +23,7 @@ test.beforeAll(({}, testInfo) => {
 });
 
 async function signIn(page: Page, who = user) {
-  await page.goto("/");
+  await page.goto("/#/accounts");
   await page.getByLabel("Email").fill(who.email);
   await page.getByLabel("Password").fill(who.password);
   await page.getByRole("button", { name: "Sign in" }).click();

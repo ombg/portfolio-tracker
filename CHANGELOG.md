@@ -3,6 +3,12 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- Performance API and dashboard (#33, FR-9, AC-6, AC-7, D-40): `GET /api/performance` refreshes the caller's cache
+  and reports all accounts, registered, non-registered and each account (managed included): value today, net
+  contributions, gain, income, fees, and time-weighted and money-weighted returns for YTD, each completed year and
+  since inception, each with its data quality (flags and days) or "not available" with the reason; plus a chart
+  series. The new Dashboard is the landing page (nav "Dashboard"): summaries for all accounts, registered and
+  non-registered, a value-over-time chart, return tables and a values table.
 - Valuation cache (#31, D-13, D-40): migration 000008 with `core.daily_values`, `core.daily_positions` and
   `core.recalc_queue`. Triggers queue accounts when ledger rows, corrections or price/FX overrides are added (or an
   override removed); a worker in portfolio-api (every minute) queues accounts for new provider closes and daily rates

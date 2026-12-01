@@ -149,6 +149,21 @@ M4 screens (D-39; route `#/market`, nav gains "Market data"):
   - Holdings `valuation` gains `price_override` and `fx_override` (`{id, date, reason}` or null); `price_source`
     and `fx_source` are `override` then, and a ledger row's `fx_source` can be `override`.
 
+### Performance API (FR-9, AC-6, AC-7, D-40)
+- `GET /api/performance?scope=all|registered|non_registered|account:<id>` (the chart's scope, default `all`; a bad
+  scope is 400 `invalid_scope`, another user's account 404). The request first refreshes the caller's valuation
+  cache, then reads the cached days and computes today. -> `{as_of, currency, scopes[], chart_scope, series[]}`:
+  - `as_of`: today in America/Toronto; `currency`: `CAD` (D-40).
+  - `scopes[]`: `all`, `registered`, `non_registered`, then each account with days, by name (managed accounts
+    included, D-14). Each `{scope, account (account scopes), inception, value, returns[]}`:
+    - `value`: `total` (market value + cash today, `null` before any capital), `market_value`, `cash`, `excluded`
+      (positions without a value of any kind), `net_contributions` (sum of flows), `gain` (total - net
+      contributions), `income`, `fees` (since inception), `data_quality` (today's flags).
+    - `returns[]`: per period (`ytd`, each completed year newest first, `inception`): `{key, twr, mwr}`, each
+      `{return, annualised, reason, from, to, data_quality: {status, flags: [{code, days}]}}`; `return` is `null`
+      with a `reason` (`no_capital`, `too_few_flows`, `one_sign`, `no_root`) when not available (D-5).
+  - `series[]`: the chart scope's days `{date, value, net_contributions}` from its first day to today.
+
 ### Holdings API (FR-7, D-38)
 Both routes need a session; the request runs in `WithUser`, so RLS limits ledger and accounts to the user. The whole
 ledger is replayed (`internal/calc`) and then cut to the scope, because carried cost crosses accounts. Decimals are

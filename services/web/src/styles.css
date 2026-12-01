@@ -135,3 +135,13 @@ section.card h2 { margin-top: 0; }
 .market-card.state-off .market-state { color: var(--muted); }
 .run-partial { color: var(--warning); }
 .run-failed { color: var(--error); }
+/* Dashboard (FR-9) */
+.summaries { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+.summary h2 { margin-top: 0; }
+.chart { margin: 0 0 16px; }
+.chart svg { width: 100%; height: auto; display: block; }
+.chart path { fill: none; stroke-width: 2; vector-effect: non-scaling-stroke; }
+.line-value { stroke: var(--accent); }
+.line-contrib { stroke: var(--muted); stroke-dasharray: 4 4; }
+.key-value { color: var(--accent); font-weight: 600; }
+.key-contrib { color: var(--muted); font-weight: 600; }
