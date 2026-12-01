@@ -149,6 +149,21 @@ M4 screens (D-39; route `#/market`, nav gains "Market data"):
   - Holdings `valuation` gains `price_override` and `fx_override` (`{id, date, reason}` or null); `price_source`
     and `fx_source` are `override` then, and a ledger row's `fx_source` can be `override`.
 
+### Performance API (FR-9, AC-6, AC-7, D-40)
+- `GET /api/performance?scope=all|registered|non_registered|account:<id>` (the chart's scope, default `all`; a bad
+  scope is 400 `invalid_scope`, another user's account 404). The request first refreshes the caller's valuation
+  cache, then reads the cached days and computes today. -> `{as_of, currency, scopes[], chart_scope, series[]}`:
+  - `as_of`: today in America/Toronto; `currency`: `CAD` (D-40).
+  - `scopes[]`: `all`, `registered`, `non_registered`, then each account with days, by name (managed accounts
+    included, D-14). Each `{scope, account (account scopes), inception, value, returns[]}`:
+    - `value`: `total` (market value + cash today, `null` before any capital), `market_value`, `cash`, `excluded`
+      (positions without a value of any kind), `net_contributions` (sum of flows), `gain` (total - net
+      contributions), `income`, `fees` (since inception), `data_quality` (today's flags).
+    - `returns[]`: per period (`ytd`, each completed year newest first, `inception`): `{key, twr, mwr}`, each
+      `{return, annualised, reason, from, to, data_quality: {status, flags: [{code, days}]}}`; `return` is `null`
+      with a `reason` (`no_capital`, `too_few_flows`, `one_sign`, `no_root`) when not available (D-5).
+  - `series[]`: the chart scope's days `{date, value, net_contributions}` from its first day to today.
+
 ### Holdings API (FR-7, D-38)
 Both routes need a session; the request runs in `WithUser`, so RLS limits ledger and accounts to the user. The whole
 ledger is replayed (`internal/calc`) and then cut to the scope, because carried cost crosses accounts. Decimals are
@@ -274,9 +289,19 @@ run as a role that can bypass RLS (D-35). Errors use the same `{"error", "messag
 3. New securities or backfill requests from portfolio-api (`POST /internal/backfill`) fetch daily history from the
    security's first transaction date.
 
-### Valuation cache (D-13)
-A goroutine worker in portfolio-api drains `core.recalc_queue (account_id, from_date)` and rebuilds
-`daily_positions` and `daily_values` forward from `from_date`. Today's value is computed live from the latest quote.
+### Valuation cache (D-13, D-40)
+1. Triggers queue accounts in `core.recalc_queue (account_id, from_date)`: new ledger rows (from their earliest
+   date), corrections (from the earliest date the row has had), price overrides (the accounts with that security)
+   and FX overrides (all the user's accounts), from the override's day; removing an override queues the same.
+2. A goroutine worker in portfolio-api (`internal/performance`, every minute) calls `core.recalc_mark_market()`
+   (closes and daily rates written since its last call, looking 10 seconds further back so a late commit is not
+   missed, queue the accounts that hold the security or use the currency) and `core.recalc_pending(yesterday)` (accounts whose cache ends before yesterday), then refreshes each
+   user with work. Both functions run with definer rights and return only counts and user ids (D-39 pattern).
+3. A refresh runs per user under RLS, one at a time (advisory lock): it replays the user's whole ledger and rewrites
+   each queued account's `daily_values` and `daily_positions` from its `from_date` to yesterday (America/Toronto),
+   then removes the queue rows that were not queued again meanwhile.
+4. A performance request refreshes the caller first, so it never reads an outdated cache. Today is computed on read
+   from the current prices and rates. `API_NOW` fixes the clock for the e2e stack.
 
 ## Repository layout
 

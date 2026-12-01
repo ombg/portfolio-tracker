@@ -146,7 +146,7 @@ func TestCommitGoldenDuplicates(t *testing.T) {
 			LedgerRows          int64 `json:"ledger_rows"`
 		}
 		Ledger struct {
-			RowsPerKey   map[string]int64 `json:"rows_per_natural_key"`
+			RowsPerKey    map[string]int64 `json:"rows_per_natural_key"`
 			WithholdingOf struct {
 				Input string
 				Row   int
@@ -206,7 +206,8 @@ func TestCommitGoldenDuplicates(t *testing.T) {
 		t.Errorf("FX legs: %s distinct groups/legs, want 1/2", groups)
 	}
 	rows, err := h.store.Pool.Query(context.Background(), `SELECT y.symbol, y.exchange, s.security_type IS NULL
-		FROM core.securities s JOIN core.security_symbols y ON y.security_id = s.id ORDER BY 1`)
+		FROM core.securities s JOIN core.security_symbols y ON y.security_id = s.id
+		WHERE s.id IN (SELECT t.security_id FROM core.transactions t) ORDER BY 1`) // the master outlives tests
 	if err != nil {
 		t.Fatal(err)
 	}

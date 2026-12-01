@@ -32,10 +32,10 @@ UPDATE `transactions` or `transaction_corrections` (D-7); a database test guards
 | allocation_targets (U) | user_id, portfolio_id, dimension (`sector`,`region`,`asset_class`,`currency`), bucket, target_pct | FR-11 |
 | broker_snapshots (U) | id, user_id, account_id, as_of, source (`import`,`manual`), source_file_id NULL | D-11, D-22 |
 | snapshot_lines (U) | snapshot_id, security_id NULL, currency, quantity NULL, cash NULL, broker_book_value NULL, broker_market_value NULL, value_currency NULL | security NULL = cash line; broker values informational |
-| recalc_queue | account_id, from_date, enqueued_at | D-13 |
+| recalc_queue (U) | account_id (PK), user_id, from_date, enqueued_at | D-13, D-40: one row per account, the earliest day out of date; filled by triggers on transactions, transaction_corrections, price_overrides and fx_overrides, and by `core.recalc_mark_market()` (new closes and daily rates) and `core.recalc_pending(through)` (the day rolling over) |
 | quality_issues (U) | id, user_id, kind, scope, ref, details jsonb, first_seen, resolved_at, resolution_note | see data-quality.md |
-| daily_positions (U) | user_id, account_id, security_id, date, quantity, avg_cost_native, book_value_native, book_value_rc, price, price_source, price_observed_at, fx_rate, fx_source, market_value_rc, flags | rc = reporting currency CAD; other currencies converted at read time |
-| daily_values (U) | user_id, account_id, date, market_value_rc, cash_rc, external_flow_rc, income_rc, fees_rc, flags | input to TWR |
+| daily_positions (U) | user_id, account_id, security_id, date, quantity, book_currency, book_value_native, book_value_rc, price, price_currency, price_source (`yahoo`, `override`, `trade`, `principal`), price_date, price_override_id, fx_rate, fx_source, fx_date, market_value_rc (NULL = left out), flags | D-13, D-40: open positions per account and day up to yesterday; rc = reporting currency CAD; derived, so portfolio-api deletes and rewrites it |
+| daily_values (U) | user_id, account_id, date, market_value_rc, cash_rc, external_flow_rc, income_rc, fees_rc, excluded, flags, computed_at | D-13, D-40: input to TWR and the money-weighted return (`calculations.md`, Daily values); derived like daily_positions |
 
 ### Transaction types
 BUY, SELL, DIVIDEND, DISTRIBUTION, DRIP, DEPOSIT, WITHDRAWAL, TRANSFER_IN, TRANSFER_OUT, FEE, INTEREST,

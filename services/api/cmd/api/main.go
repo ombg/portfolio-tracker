@@ -21,6 +21,7 @@ import (
 	"github.com/ombg/portfolio-tracker/services/api/internal/imports"
 	"github.com/ombg/portfolio-tracker/services/api/internal/marketdata"
 	"github.com/ombg/portfolio-tracker/services/api/internal/overrides"
+	"github.com/ombg/portfolio-tracker/services/api/internal/performance"
 )
 
 func main() {
@@ -71,13 +72,17 @@ func run() error {
 		slog.Warn("SERVICE_TOKEN is not set: uploads and import corrections are unavailable")
 	}
 
+	// The valuation cache worker (D-13, D-40): new provider data, the day rolling over, and anything queued.
+	perf := &performance.Store{Pool: pool, Now: cfg.Now}
+	go perf.Run(ctx, time.Minute)
+
 	srv := &http.Server{
 		Addr: cfg.ListenAddr,
 		Handler: httpapi.NewRouter(httpapi.Deps{
 			DB: pool, Auth: auth.NewStore(pool), Signer: signer, CookieSecure: cfg.CookieSecure,
 			Accounts: &accounts.Store{Pool: pool}, Imports: &imports.Store{Pool: pool}, Importer: imp,
 			Holdings: &holdings.Store{Pool: pool, Market: md}, MarketData: md,
-			Overrides: &overrides.Store{Pool: pool},
+			Overrides: &overrides.Store{Pool: pool, Now: cfg.Now}, Performance: perf,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}

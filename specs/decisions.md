@@ -1,6 +1,6 @@
 # Decisions and PRD review
 
-Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22).
+Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23).
 Source of requirements: `chatgpt/docs/portfolio-tracker-requirements.md` (the PRD).
 This file records (a) where the PRD needs clarification or a change and (b) every design decision taken to satisfy it.
 Each decision has an ID; specs reference them as `D-n`. Superseded decisions stay here, marked as such.
@@ -396,6 +396,39 @@ Proposed 2026-11-27 for M4 (issues #26-#30); confirmed by Oliver 2026-11-27 (Q-2
   totals, flagged) until the user enters a price override.
 - **Deterministic tests.** Providers are tested with recorded HTTP; the e2e stack runs market-data with
   `MARKET_DATA_PROVIDER=fixture` and a fixed clock, so `make e2e` needs no network.
+
+### D-40 Performance in M5
+Proposed 2026-11-30 for M5 (issues #31-#34); confirmed by Oliver 2026-11-30 (Q-23).
+- **Daily cache.** `daily_positions` and `daily_values` hold one row per account and day (positions: per open
+  security) from the account's first ledger row to yesterday in America/Toronto. Today is computed on read from the
+  current prices and rates, as Holdings does. A recompute replays the whole ledger and rewrites the account's rows
+  from the dirty date, so the result does not depend on where it starts (D-13). Commits, corrections, overrides and
+  new provider closes or rates mark accounts dirty; a performance request first brings the caller's own dirty
+  accounts up to date (it never reads an outdated cache), and a background worker does the rest. The cache is
+  derived, so portfolio-api may delete and rewrite it; the no-delete rule of D-35 stays for the ledger and imports.
+- **A day's price and rate.** The day's close, else the last close before it (weekends, holidays); the user's
+  override of that day, or of a later day than the close, wins (D-39). A close more than 5 days older than the day
+  flags the day `stale_price`. Rates the same with Bank of Canada daily rates and FX overrides (`stale_fx` when more
+  than 7 days old); a row's own broker rate still converts the row (D-6).
+- **No market price at all.** A position whose security has no close or override on or before the day is valued at
+  its last trade price in the ledger (buy, sell or DRIP price, or a transfer's value per share), flagged
+  `trade_price`, so buying a security Yahoo does not know is not a 100% loss. Without a trade price either, the
+  position is left out of the day's value and the day is flagged `no_value`. Holdings keeps "No price" (D-39).
+- **Flows.** Deposits, withdrawals, grants and every transfer leg are flows of their account: cash at its amount,
+  in kind at the broker's value, else at the day's value of the shares (D-23, D-24). Both legs of an internal
+  transfer are valued at the day's value of the shares, so in a scope with both accounts they cancel on the same
+  day (D-4, D-27); legs dated on different days count on their own days, except that a receiving leg dated
+  before its giving leg counts when its shares arrive (the giving leg's day). Fees, commissions and withholding tax are
+  not flows (D-21).
+- **What is reported.** For all accounts, registered, non-registered and each account (managed ones included,
+  D-14): value now, net contributions, gain, TWR and money-weighted return for YTD, each completed calendar year
+  and since inception. Since inception, both returns are annualised when the history is longer than a year, and
+  labelled; every other period shows its own return (not annualised), so a short period never shows an extreme
+  annual rate. Per-security returns follow later on the security page.
+- **Data quality.** Every value and return carries `data_quality` (`ok` or `degraded`) and its flags with the
+  number of days affected (NFR-4); a return that cannot be computed is "Not available" with the reason, never 0%
+  (D-5).
+- **CAD only.** The reporting currency stays CAD in M5; USD and EUR reporting (D-6) comes later.
 
 ## Open questions
 

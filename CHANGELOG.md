@@ -4,6 +4,32 @@ Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
 
+## ver-0.5.0 (2026-12-01)
+M5 Performance: AC-6 and AC-7 pass in the browser (Chromium, Firefox, WebKit).
+- E2E for performance (#34, AC-6, AC-7): `ac6-performance.spec.ts` with a sixth synthetic user per browser and
+  `testdata/questrade/synthetic_performance` (numbers worked by hand in its README) on a recorded ETF with weekday
+  closes: the dashboard's summaries, values, chart and return tables cell by cell, and isolation between users.
+- Performance API and dashboard (#33, FR-9, AC-6, AC-7, D-40): `GET /api/performance` refreshes the caller's cache
+  and reports all accounts, registered, non-registered and each account (managed included): value today, net
+  contributions, gain, income, fees, and time-weighted and money-weighted returns for YTD, each completed year and
+  since inception, each with its data quality (flags and days) or "not available" with the reason; plus a chart
+  series. The new Dashboard is the landing page (nav "Dashboard"): summaries for all accounts, registered and
+  non-registered, a value-over-time chart, return tables and a values table.
+- Valuation cache (#31, D-13, D-40): migration 000008 with `core.daily_values`, `core.daily_positions` and
+  `core.recalc_queue`. Triggers queue accounts when ledger rows, corrections or price/FX overrides are added (or an
+  override removed); a worker in portfolio-api (every minute) queues accounts for new provider closes and daily rates
+  and for the day rolling over, and rewrites each queued account's days from the queued date to yesterday from a
+  replay of the whole ledger. Cross-user work goes through two definer functions that return only counts and user
+  ids. `API_NOW` fixes portfolio-api's clock in the e2e stack. market-data keeps `fetched_at` of an unchanged close
+  or rate, so the cache recomputes only for real changes.
+- Return calculations (#32, part of #31, D-40): `internal/returns` (time-weighted return chained daily,
+  money-weighted return by Newton-Raphson with bisection, in decimals; YTD, calendar years and since inception,
+  annualised only beyond a year; flags counted per day; "not available" with a reason) and `internal/daily` (each
+  account's value, cash, external flows, income and fees per day from the ledger replay, closes carried forward,
+  overrides, Bank of Canada rates, trade-price fallback for securities without a price). Golden fixtures
+  `synthetic/twr_flows`, `synthetic/xirr`, `synthetic/daily_values`.
+- D-40 confirmed (Q-23); no open questions.
+
 ## ver-0.4.0 (2026-11-30)
 M4 Market data: AC-12 and AC-13 pass in the browser (Chromium, Firefox, WebKit).
 - E2E for market data (#30, AC-12, AC-13): `ac12-market-data.spec.ts` with a fifth synthetic user per browser,

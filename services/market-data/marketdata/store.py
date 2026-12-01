@@ -88,7 +88,8 @@ class Store:
                              source) VALUES (%s, 'close', %s, %s, %s, %s, %s)
                              ON CONFLICT (security_id, trade_date, source) WHERE kind = 'close'
                              DO UPDATE SET price = EXCLUDED.price, observed_at = EXCLUDED.observed_at,
-                                           fetched_at = now()""",
+                                           fetched_at = now()
+                             WHERE market.prices.price IS DISTINCT FROM EXCLUDED.price""",
                           (sid, cl.day, close_at(cl.day), cl.price, currency, source))
             for d in dividends:
                 c.execute("""INSERT INTO market.dividend_events (security_id, ex_date, amount, currency, source)
@@ -107,7 +108,8 @@ class Store:
                              VALUES (%s, %s, 'daily', %s, %s, %s, %s)
                              ON CONFLICT (base, quote, rate_date, source) WHERE kind = 'daily'
                              DO UPDATE SET rate = EXCLUDED.rate, observed_at = EXCLUDED.observed_at,
-                                           fetched_at = now()""",
+                                           fetched_at = now()
+                             WHERE market.fx_rates.rate IS DISTINCT FROM EXCLUDED.rate""",
                           (r.base, r.quote, r.day, r.observed_at, r.rate, r.source))
 
     def save_fx_quote(self, base: str, quote: str, q: Quote, trade_date: date) -> None:

@@ -1,0 +1,24 @@
+{
+  "_comment": "Synthetic closes (trade currency), Bank of Canada USD rates and one price override (S1 on 2025-03-07, which wins over that day's close). No close for U1 on 03-06 and 03-10; nothing on the weekend 03-08/03-09; nothing ever for S2.",
+  "securities": {"S1": {"currency": "CAD"}, "U1": {"currency": "USD"}, "S2": {"currency": "CAD"}},
+  "prices": [
+    {"security": "S1", "date": "2025-03-03", "price": "50", "currency": "CAD", "source": "yahoo"},
+    {"security": "S1", "date": "2025-03-04", "price": "51", "currency": "CAD", "source": "yahoo"},
+    {"security": "S1", "date": "2025-03-05", "price": "52", "currency": "CAD", "source": "yahoo"},
+    {"security": "S1", "date": "2025-03-06", "price": "52", "currency": "CAD", "source": "yahoo"},
+    {"security": "S1", "date": "2025-03-07", "price": "53", "currency": "CAD", "source": "yahoo"},
+    {"security": "S1", "date": "2025-03-07", "price": "55", "currency": "CAD", "source": "override", "override": "o1"},
+    {"security": "S1", "date": "2025-03-10", "price": "54", "currency": "CAD", "source": "yahoo"},
+    {"security": "U1", "date": "2025-03-04", "price": "100", "currency": "USD", "source": "yahoo"},
+    {"security": "U1", "date": "2025-03-05", "price": "101", "currency": "USD", "source": "yahoo"},
+    {"security": "U1", "date": "2025-03-07", "price": "102", "currency": "USD", "source": "yahoo"}
+  ],
+  "rates": [
+    {"currency": "USD", "date": "2025-03-03", "rate": "1.40", "source": "boc"},
+    {"currency": "USD", "date": "2025-03-04", "rate": "1.41", "source": "boc"},
+    {"currency": "USD", "date": "2025-03-05", "rate": "1.42", "source": "boc"},
+    {"currency": "USD", "date": "2025-03-06", "rate": "1.42", "source": "boc"},
+    {"currency": "USD", "date": "2025-03-07", "rate": "1.43", "source": "boc"},
+    {"currency": "USD", "date": "2025-03-10", "rate": "1.44", "source": "boc"}
+  ]
+}

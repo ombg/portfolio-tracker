@@ -2,6 +2,9 @@
 # `make e2e` needs no network and gives the same prices every run (D-39, specs/testing.md). testdata/market/e2e is
 # separate from the market-data unit tests' recordings, so each can change without breaking the other.
 services:
+  api:
+    environment:
+      API_NOW: ${API_NOW:-2025-11-27T22:00:00+00:00}  # the same clock: "today" and the cache's "yesterday" (D-40)
   market-data:
     environment:
       MARKET_DATA_PROVIDER: fixture

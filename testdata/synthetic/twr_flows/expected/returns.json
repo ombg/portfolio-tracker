@@ -1,0 +1,13 @@
+{
+  "_comment": "Worked by hand (calculations.md): r_d = V_d / (V_{d-1} + F_d) - 1, days with V_{d-1} + F_d <= 0 skipped. short 2024 (12-28..12-31): 1000/1000 * 1020/1000 * 1530/1520 * 1500/1530 - 1 = 1500/1520*1.02 - 1 = 0.006578947368. short ytd (from V 1500): 1500/1500 * 1260/1200 * (01-03, 01-04 skipped) * 2050/2000 * 1999.5/2050 - 1 = 1.05 * 0.99975 - 1 = 0.0497375. short inception: 1.006578947368 * 1.0497375 - 1 = 0.056643667763. long inception: 1.1 * 1.1 - 1 = 0.21 over 731 days -> 1.21^(365/731) - 1 = 0.099856587738 (annualised); long 2023: 0.1. MWR (period's own return, times as fractions of the period): short inception flows -1000 (12-28), -500 (12-30), +300 (01-02), +1260 (01-03), -2000 (01-05), +1999.5 (01-06) -> 0.056148292345; short 2024: -1000, -500, +1500 -> 0; short ytd: -1500 (01-01, value carried in), +300, +1260, -2000, +1999.5 -> 0.065741316510; long inception: -1000 (2023-01-01), +1210 (2024-12-31, 730 days) -> 1.21^(365/730) - 1 = 0.1 annualised. Tolerance 1e-6 (testing.md).",
+  "short": {
+    "ytd": {"from": "2025-01-01", "to": "2025-01-06", "twr": "0.0497375", "mwr": "0.065741316510", "annualised": false, "flags": {"stale_price": 1}},
+    "2024": {"from": "2024-12-28", "to": "2024-12-31", "twr": "0.006578947368", "mwr": "0", "annualised": false, "flags": {}},
+    "inception": {"from": "2024-12-28", "to": "2025-01-06", "twr": "0.056643667763", "mwr": "0.056148292345", "annualised": false, "flags": {"stale_price": 1}}
+  },
+  "long": {
+    "ytd": {"from": "2024-01-01", "to": "2024-12-31", "twr": "0.1", "mwr": "0.1", "annualised": false, "flags": {}},
+    "2023": {"from": "2023-01-01", "to": "2023-12-31", "twr": "0.1", "mwr": "0.1", "annualised": false, "flags": {}},
+    "inception": {"from": "2023-01-01", "to": "2024-12-31", "twr": "0.099856587738", "mwr": "0.1", "annualised": true, "flags": {}}
+  }
+}
