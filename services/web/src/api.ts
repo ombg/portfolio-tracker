@@ -421,7 +421,7 @@ export interface Quality {
 export interface ReturnResult {
   return: string | null; // a fraction; null = not available, see reason
   annualised: boolean;
-  reason?: "no_capital" | "too_few_flows" | "one_sign" | "no_root";
+  reason?: "no_capital" | "too_few_flows" | "one_sign" | "no_root" | "no_value";
   from: string;
   to: string;
   data_quality: Quality;
@@ -451,6 +451,13 @@ export interface ScopeReport {
   inception: string | null;
   value: ScopeValue;
   returns: PeriodReturns[];
+}
+
+export interface SecurityPerformance {
+  security_id: string;
+  as_of: string;
+  accounts: { account: HoldingsAccount; returns: PeriodReturns[] }[];
+  combined: { returns: PeriodReturns[]; excluded: { account_id: string; name: string; reason: string }[] } | null;
 }
 
 export interface PerformanceReport {
@@ -485,6 +492,7 @@ export const api = {
   holdings: (scope: string) => request<HoldingsReport>("GET", `/api/holdings?scope=${encodeURIComponent(scope)}`),
   security: (id: string) => request<SecurityDetail>("GET", `/api/securities/${id}`),
   marketStatus: () => request<MarketStatus>("GET", "/api/market/status"),
+  securityPerformance: (id: string) => request<SecurityPerformance>("GET", `/api/securities/${id}/performance`),
   performance: (scope: string) =>
     request<PerformanceReport>("GET", `/api/performance?scope=${encodeURIComponent(scope)}`),
   priceOverrides: (securityId?: string) =>

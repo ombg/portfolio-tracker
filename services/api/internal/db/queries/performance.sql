@@ -58,3 +58,10 @@ SELECT d.account_id, d.date, d.market_value_rc, d.cash_rc, d.external_flow_rc, d
        d.flags
 FROM core.daily_values d
 ORDER BY d.date, d.account_id;
+
+-- name: DailyPositionsOf :many
+-- One security's cached days in the user's accounts (per-security returns, D-40).
+SELECT d.account_id, d.date, d.market_value_rc, d.flags
+FROM core.daily_positions d
+WHERE d.security_id = @security_id
+ORDER BY d.date, d.account_id;

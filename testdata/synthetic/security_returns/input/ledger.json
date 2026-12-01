@@ -1,0 +1,17 @@
+{
+  "_comment": "Synthetic (D-20). A buys 10 S at 10 with a commission of 1, receives a dividend of 2, sells 5 at 12 (commission 1) and the last 5 at 12.50, below that day's close of 13. B buys 2 S at 11 and holds them. Today is 2025-03-12.",
+  "today": "2025-03-12",
+  "transactions": [
+    {"id": "t1", "account": "A", "type": "DEPOSIT", "date": "2025-03-03", "net_amount": "200", "currency": "CAD"},
+    {"id": "t2", "account": "A", "type": "BUY", "date": "2025-03-03", "security": "S", "quantity": "10", "price": "10", "commission": "1", "net_amount": "-101", "currency": "CAD"},
+    {"id": "t3", "account": "B", "type": "DEPOSIT", "date": "2025-03-04", "net_amount": "50", "currency": "CAD"},
+    {"id": "t4", "account": "B", "type": "BUY", "date": "2025-03-04", "security": "S", "quantity": "2", "price": "11", "net_amount": "-22", "currency": "CAD"},
+    {"id": "t5", "account": "A", "type": "DIVIDEND", "date": "2025-03-05", "security": "S", "net_amount": "2", "currency": "CAD"},
+    {"id": "t6", "account": "A", "type": "SELL", "date": "2025-03-06", "security": "S", "quantity": "5", "price": "12", "commission": "1", "net_amount": "59", "currency": "CAD"},
+    {"id": "t7", "account": "A", "type": "SELL", "date": "2025-03-10", "security": "S", "quantity": "5", "price": "12.5", "net_amount": "62.5", "currency": "CAD"}
+  ],
+  "closes": [
+    {"date": "2025-03-03", "price": "10"}, {"date": "2025-03-04", "price": "11"}, {"date": "2025-03-05", "price": "11"},
+    {"date": "2025-03-06", "price": "12"}, {"date": "2025-03-07", "price": "12.5"}, {"date": "2025-03-10", "price": "13"}
+  ]
+}

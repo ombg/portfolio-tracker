@@ -57,6 +57,46 @@ func (q *Queries) ClosesOf(ctx context.Context, securityIds []uuid.UUID) ([]Clos
 	return items, nil
 }
 
+const dailyPositionsOf = `-- name: DailyPositionsOf :many
+SELECT d.account_id, d.date, d.market_value_rc, d.flags
+FROM core.daily_positions d
+WHERE d.security_id = $1
+ORDER BY d.date, d.account_id
+`
+
+type DailyPositionsOfRow struct {
+	AccountID     uuid.UUID
+	Date          time.Time
+	MarketValueRc decimal.NullDecimal
+	Flags         []string
+}
+
+// One security's cached days in the user's accounts (per-security returns, D-40).
+func (q *Queries) DailyPositionsOf(ctx context.Context, securityID uuid.UUID) ([]DailyPositionsOfRow, error) {
+	rows, err := q.db.Query(ctx, dailyPositionsOf, securityID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []DailyPositionsOfRow{}
+	for rows.Next() {
+		var i DailyPositionsOfRow
+		if err := rows.Scan(
+			&i.AccountID,
+			&i.Date,
+			&i.MarketValueRc,
+			&i.Flags,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const dailyValues = `-- name: DailyValues :many
 SELECT d.account_id, d.date, d.market_value_rc, d.cash_rc, d.external_flow_rc, d.income_rc, d.fees_rc, d.excluded,
        d.flags

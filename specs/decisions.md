@@ -424,7 +424,7 @@ Proposed 2026-11-30 for M5 (issues #31-#34); confirmed by Oliver 2026-11-30 (Q-2
   D-14): value now, net contributions, gain, TWR and money-weighted return for YTD, each completed calendar year
   and since inception. Since inception, both returns are annualised when the history is longer than a year, and
   labelled; every other period shows its own return (not annualised), so a short period never shows an extreme
-  annual rate. Per-security returns follow later on the security page.
+  annual rate. Per-security returns are on the security page (#88).
 - **Data quality.** Every value and return carries `data_quality` (`ok` or `degraded`) and its flags with the
   number of days affected (NFR-4); a return that cannot be computed is "Not available" with the reason, never 0%
   (D-5).
