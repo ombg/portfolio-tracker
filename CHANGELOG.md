@@ -3,6 +3,9 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+
+## ver-0.5.0 (2026-12-01)
+M5 Performance: AC-6 and AC-7 pass in the browser (Chromium, Firefox, WebKit).
 - E2E for performance (#34, AC-6, AC-7): `ac6-performance.spec.ts` with a sixth synthetic user per browser and
   `testdata/questrade/synthetic_performance` (numbers worked by hand in its README) on a recorded ETF with weekday
   closes: the dashboard's summaries, values, chart and return tables cell by cell, and isolation between users.
@@ -19,12 +22,13 @@ Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
   replay of the whole ledger. Cross-user work goes through two definer functions that return only counts and user
   ids. `API_NOW` fixes portfolio-api's clock in the e2e stack. market-data keeps `fetched_at` of an unchanged close
   or rate, so the cache recomputes only for real changes.
-- Return calculations (#32, part of #31, D-40 proposed): `internal/returns` (time-weighted return chained daily,
+- Return calculations (#32, part of #31, D-40): `internal/returns` (time-weighted return chained daily,
   money-weighted return by Newton-Raphson with bisection, in decimals; YTD, calendar years and since inception,
   annualised only beyond a year; flags counted per day; "not available" with a reason) and `internal/daily` (each
   account's value, cash, external flows, income and fees per day from the ledger replay, closes carried forward,
   overrides, Bank of Canada rates, trade-price fallback for securities without a price). Golden fixtures
   `synthetic/twr_flows`, `synthetic/xirr`, `synthetic/daily_values`.
+- D-40 confirmed (Q-23); no open questions.
 
 ## ver-0.4.0 (2026-11-30)
 M4 Market data: AC-12 and AC-13 pass in the browser (Chromium, Firefox, WebKit).
