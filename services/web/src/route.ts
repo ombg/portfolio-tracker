@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 
 // Hash routes keep the SPA a static bundle behind Caddy: #/ (dashboard, FR-9), #/accounts, #/imports,
-// #/imports/<id>, #/holdings, #/securities/<id>, #/market, #/income, #/diversification, #/classifications.
+// #/imports/<id>, #/holdings, #/securities/<id>, #/market, #/income, #/diversification, #/classifications,
+// #/reconciliation, #/reconciliation/<snapshot id>.
 export type Route =
   | { page: "dashboard" }
   | { page: "accounts" }
@@ -12,7 +13,9 @@ export type Route =
   | { page: "market" }
   | { page: "income" }
   | { page: "diversification" }
-  | { page: "classifications" };
+  | { page: "classifications" }
+  | { page: "reconciliation" }
+  | { page: "snapshot"; id: string };
 
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, "").split("/").filter(Boolean);
@@ -23,6 +26,8 @@ export function parseRoute(hash: string): Route {
   if (parts[0] === "income") return { page: "income" };
   if (parts[0] === "diversification") return { page: "diversification" };
   if (parts[0] === "classifications") return { page: "classifications" };
+  if (parts[0] === "reconciliation" && parts[1]) return { page: "snapshot", id: parts[1] };
+  if (parts[0] === "reconciliation") return { page: "reconciliation" };
   if (parts[0] === "securities" && parts[1]) return { page: "security", id: parts[1] };
   if (parts[0] === "accounts") return { page: "accounts" };
   return { page: "dashboard" };
@@ -31,6 +36,7 @@ export function parseRoute(hash: string): Route {
 export function href(route: Route): string {
   if (route.page === "import") return `#/imports/${route.id}`;
   if (route.page === "security") return `#/securities/${route.id}`;
+  if (route.page === "snapshot") return `#/reconciliation/${route.id}`;
   if (route.page === "dashboard") return "#/";
   return `#/${route.page}`;
 }

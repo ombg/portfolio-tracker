@@ -147,5 +147,6 @@ def finish(works: list[Work]) -> list[Row]:
             w.row.status = "error" if "error" in levels else "warning" if "warning" in levels else "ok"
             w.row.normalized = w.n
         w.row.messages = w.msgs
+        w.row.account_id = w.account
         out.append(w.row)
     return out

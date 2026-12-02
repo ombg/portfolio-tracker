@@ -10,6 +10,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/ombg/portfolio-tracker/services/api/internal/holdings"
+	"github.com/ombg/portfolio-tracker/services/api/internal/reconcile"
 )
 
 // Holdings API (#23, FR-7, D-38). Synthetic ledger written as the owner (D-20); the replay itself is tested in
@@ -32,6 +33,7 @@ type holdingsHarness struct {
 func newHoldingsHarness(t *testing.T) *holdingsHarness {
 	ih := newImportHarness(t)
 	ih.deps.Holdings = &holdings.Store{Pool: ih.store.Pool}
+	ih.deps.Reconcile = &reconcile.Store{Pool: ih.store.Pool}
 	ih.router = NewRouter(ih.deps)
 	h := &holdingsHarness{importHarness: ih}
 	// Market data is global and outlives the per-test truncate of users.

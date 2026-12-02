@@ -24,7 +24,7 @@ func (q *Queries) BrokerIDByCode(ctx context.Context, code string) (uuid.UUID, e
 }
 
 const getAccount = `-- name: GetAccount :one
-SELECT a.id, a.user_id, a.portfolio_id, a.broker_id, a.external_number, a.name, a.type, a.is_registered, a.base_currency, a.status, a.management, a.analysis_level, a.opened_on, a.closed_on, a.notes, a.migration_meta, a.created_at, a.updated_at, b.code AS broker_code, b.name AS broker_name
+SELECT a.id, a.user_id, a.portfolio_id, a.broker_id, a.external_number, a.name, a.type, a.is_registered, a.base_currency, a.status, a.management, a.analysis_level, a.opened_on, a.closed_on, a.notes, a.migration_meta, a.created_at, a.updated_at, a.reconcile_qty_tolerance, a.reconcile_cash_tolerance, b.code AS broker_code, b.name AS broker_name
 FROM core.accounts a JOIN core.brokers b ON b.id = a.broker_id
 WHERE a.id = $1
 `
@@ -57,6 +57,8 @@ func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, 
 		&i.CoreAccount.MigrationMeta,
 		&i.CoreAccount.CreatedAt,
 		&i.CoreAccount.UpdatedAt,
+		&i.CoreAccount.ReconcileQtyTolerance,
+		&i.CoreAccount.ReconcileCashTolerance,
 		&i.BrokerCode,
 		&i.BrokerName,
 	)
@@ -64,7 +66,7 @@ func (q *Queries) GetAccount(ctx context.Context, id uuid.UUID) (GetAccountRow, 
 }
 
 const getAccountForUpdate = `-- name: GetAccountForUpdate :one
-SELECT a.id, a.user_id, a.portfolio_id, a.broker_id, a.external_number, a.name, a.type, a.is_registered, a.base_currency, a.status, a.management, a.analysis_level, a.opened_on, a.closed_on, a.notes, a.migration_meta, a.created_at, a.updated_at, b.code AS broker_code, b.name AS broker_name
+SELECT a.id, a.user_id, a.portfolio_id, a.broker_id, a.external_number, a.name, a.type, a.is_registered, a.base_currency, a.status, a.management, a.analysis_level, a.opened_on, a.closed_on, a.notes, a.migration_meta, a.created_at, a.updated_at, a.reconcile_qty_tolerance, a.reconcile_cash_tolerance, b.code AS broker_code, b.name AS broker_name
 FROM core.accounts a JOIN core.brokers b ON b.id = a.broker_id
 WHERE a.id = $1
 FOR UPDATE OF a
@@ -98,6 +100,8 @@ func (q *Queries) GetAccountForUpdate(ctx context.Context, id uuid.UUID) (GetAcc
 		&i.CoreAccount.MigrationMeta,
 		&i.CoreAccount.CreatedAt,
 		&i.CoreAccount.UpdatedAt,
+		&i.CoreAccount.ReconcileQtyTolerance,
+		&i.CoreAccount.ReconcileCashTolerance,
 		&i.BrokerCode,
 		&i.BrokerName,
 	)
@@ -158,7 +162,7 @@ func (q *Queries) InsertAccount(ctx context.Context, arg InsertAccountParams) (u
 
 const listAccounts = `-- name: ListAccounts :many
 
-SELECT a.id, a.user_id, a.portfolio_id, a.broker_id, a.external_number, a.name, a.type, a.is_registered, a.base_currency, a.status, a.management, a.analysis_level, a.opened_on, a.closed_on, a.notes, a.migration_meta, a.created_at, a.updated_at, b.code AS broker_code, b.name AS broker_name
+SELECT a.id, a.user_id, a.portfolio_id, a.broker_id, a.external_number, a.name, a.type, a.is_registered, a.base_currency, a.status, a.management, a.analysis_level, a.opened_on, a.closed_on, a.notes, a.migration_meta, a.created_at, a.updated_at, a.reconcile_qty_tolerance, a.reconcile_cash_tolerance, b.code AS broker_code, b.name AS broker_name
 FROM core.accounts a JOIN core.brokers b ON b.id = a.broker_id
 WHERE $1::boolean OR a.status <> 'archived'
 ORDER BY array_position(ARRAY['open', 'closed', 'archived'], a.status), lower(a.name), a.id
@@ -199,6 +203,8 @@ func (q *Queries) ListAccounts(ctx context.Context, includeArchived bool) ([]Lis
 			&i.CoreAccount.MigrationMeta,
 			&i.CoreAccount.CreatedAt,
 			&i.CoreAccount.UpdatedAt,
+			&i.CoreAccount.ReconcileQtyTolerance,
+			&i.CoreAccount.ReconcileCashTolerance,
 			&i.BrokerCode,
 			&i.BrokerName,
 		); err != nil {

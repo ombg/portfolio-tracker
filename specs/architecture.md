@@ -145,6 +145,21 @@ M7 screens (D-42):
   changes are loaded into the cells, its problems listed by line, ignored columns named); one reason, "Save N
   changes", "Discard edits". A rejected batch lists each problem by security and field.
 
+M8 screens (D-44):
+- Imports: a holdings file is uploaded like an activity export and tagged "holdings snapshot" in the history and
+  the preview. Its preview lists the lines (as-of date, account, Position or Cash, security, quantity, cash or the
+  broker's market value), says that the lines are saved as a snapshot and nothing goes to the ledger, and names
+  tracked accounts the file does not list ("Not in this snapshot"). Untracked accounts, fixes and exclusions work
+  as for activities.
+- Reconciliation page (route `#/reconciliation`, nav "Reconciliation"): every snapshot, newest day first, with
+  account, source (file or "Entered by you"), result ("Reconciled", "Reconciled (n accepted)", or "n differences"
+  flagged unresolved) and matched lines; a replaced snapshot is muted and tagged "replaced". A snapshot
+  (`#/reconciliation/<id>`): its file link, tolerances, the result, and a line per security and cash currency with
+  broker and ledger figures, the difference (ledger - broker), the status, and the resolution: "Accept" with a
+  required note for an unresolved line; an accepted line shows its note and "Remove"; an acceptance whose difference
+  has changed says so and the line is unresolved again. "Accepted differences" lists every acceptance, removed ones
+  included. A replaced snapshot is read-only.
+
 ### Allocation API (FR-11, D-42)
 - `GET /api/allocation?scope=` -> `{scope, as_of, currency, accounts[], securities[], total (null when nothing has a
   value), excluded: [{kind, account_id, security_id?, label, reason, currency?, amount?}], dimensions: [{key,
@@ -327,6 +342,26 @@ only in the log); without `SERVICE_TOKEN` configured, uploads and corrections an
   (D-37). 409 `batch_closed` unless open (so a second commit adds nothing), `not_committable` with error rows or
   nothing to commit, `unresolved_securities` with `rows: [{row, reason}]` (nothing is written). After commit, each
   `ok`/`warning` row in `GET /api/imports/{id}` has `outcome` (`inserted`, `duplicate`) and `transaction_id`.
+
+### Reconciliation API (FR-4, AC-5, D-11, D-44)
+- A holdings file goes through the Import API: the importer recognises it by shape and stages a batch of kind
+  `snapshot`; `GET /api/imports[/{id}]` gains `kind` (`activities`, `snapshot`). Committing it writes one
+  `broker_snapshots` row per account and as-of date with its `snapshot_lines` (two lines of one security in a file
+  are added together) and nothing to the ledger; a newer snapshot of the same account and day supersedes the older.
+  The result has `snapshots` and `lines` (also in the batch counts), and securities are placed as for activities
+  (409 `unresolved_securities` likewise).
+- `GET /api/reconciliation` -> `{snapshots: [{id, account {id, name}, as_of, source, file_name, import_id, note,
+  created_at, superseded_at, counts {matched, accepted, unresolved}, status (reconciled, differences)}]}`: every
+  snapshot of the caller, active and superseded, newest day first.
+- `GET /api/reconciliation/snapshots/{id}` -> the summary plus `tolerances {quantity, cash}`, `lines: [{kind
+  (position, cash), security {id, symbol, name} | null, currency | null, snapshot (null: not in it), ledger, delta,
+  status, accepted, acceptance | null, stale_acceptance, broker_market_value, value_currency, source_row_no}]` and
+  `acceptances` (all, removed ones included). 404 for a missing or another user's snapshot.
+- `POST /api/reconciliation/snapshots/{id}/accept` `{security_id | currency, note}` -> 201 with the acceptance at
+  the line's current delta; it supersedes an earlier one of the line. 422 `validation_failed` with `field`: `note`
+  (blank, over 500), `security_id` (neither or both given, no such line, the line matches), `snapshot` (replaced).
+- `DELETE /api/reconciliation/acceptances/{id}` -> 204 (superseded, NFR-3); 404 for a missing, removed or another
+  user's acceptance.
 
 ### importer internal API
 Every `/internal/*` call except health needs `X-Service-Token` (compared in constant time) and, for user data,

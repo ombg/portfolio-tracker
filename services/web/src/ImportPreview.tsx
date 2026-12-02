@@ -147,6 +147,7 @@ export function ImportPreview({ id }: { id: string }) {
   const errors = d.counts.error ?? 0;
   const toWrite = (d.counts.ok ?? 0) + (d.counts.warning ?? 0);
   const warnings = d.counts.warning ?? 0;
+  const snapshot = d.kind === "snapshot"; // a broker holdings file: lines for reconciliation, not ledger rows (D-44)
   const busy = edit.isPending || reparse.isPending || commit.isPending || discard.isPending;
   const actionError = edit.error ?? reparse.error ?? discard.error ?? commit.error;
 
@@ -158,6 +159,7 @@ export function ImportPreview({ id }: { id: string }) {
       <div className="toolbar">
         <h1>{d.file.name}</h1>
         <span className={`tag import-${d.status}`}>{IMPORT_STATUS_LABELS[d.status]}</span>
+        {snapshot && <span className="tag">holdings snapshot</span>}
       </div>
       <p className="status">
         {d.broker.name} · uploaded {formatTime(d.created_at)} · parser {d.parser} v{d.parser_version}
@@ -177,7 +179,14 @@ export function ImportPreview({ id }: { id: string }) {
       {d.status === "discarded" && (
         <p className="notice">Discarded. Nothing was written to the ledger; the same file can be uploaded again.</p>
       )}
-      {d.status === "committed" && (
+      {d.status === "committed" && snapshot && (
+        <p className="notice" role="status">
+          Committed: {result?.lines ?? d.counts.lines ?? 0} lines saved in {result?.snapshots ?? d.counts.snapshots ?? 0}{" "}
+          snapshot(s); nothing was written to the ledger.{" "}
+          <a href={href({ page: "reconciliation" })}>Compare on Reconciliation</a>
+        </p>
+      )}
+      {d.status === "committed" && !snapshot && (
         <p className="notice" role="status">
           {result
             ? `Committed: ${result.inserted} added to the ledger, ${result.duplicate} already there (duplicates), ${result.linked_transfers} internal transfers linked.`
@@ -190,10 +199,17 @@ export function ImportPreview({ id }: { id: string }) {
           <p className={errors ? "notice blocking" : "notice"} role="status">
             {errors > 0
               ? `${errors} ${errors === 1 ? "row needs" : "rows need"} a fix or must be excluded before this import can be committed.`
-              : toWrite > 0
+              : snapshot && toWrite > 0
+                ? `${toWrite} lines will be saved as a broker snapshot for reconciliation${warnings ? `, ${warnings} of them with warnings` : ""}. Nothing is written to the ledger.`
+                : toWrite > 0
                 ? `${toWrite} rows will be written to the ledger${warnings ? `, ${warnings} of them with warnings` : ""}. Rows already in the ledger are reported as duplicates and not added again.`
                 : "No row would reach the ledger."}
           </p>
+          {snapshot && (d.counts.not_in_snapshot?.length ?? 0) > 0 && (
+            <p className="notice" role="note">
+              Not in this snapshot: {d.counts.not_in_snapshot!.join(", ")}. Those accounts are not reconciled by it.
+            </p>
+          )}
           {d.untracked_accounts.length > 0 && (
             <UntrackedAccounts
               detail={d}
@@ -245,10 +261,17 @@ export function ImportPreview({ id }: { id: string }) {
           )}
           {confirm === "commit" && (
             <div className="confirm" role="group" aria-label="Confirm commit">
-              <span>
-                Write {toWrite} rows to the ledger{warnings ? `, including ${warnings} with warnings` : ""}? Ledger rows
-                are never edited afterwards; later fixes are recorded as corrections.
-              </span>
+              {snapshot ? (
+                <span>
+                  Save {toWrite} lines as a broker snapshot? A newer snapshot of the same account and day replaces an
+                  older one, which stays in the history.
+                </span>
+              ) : (
+                <span>
+                  Write {toWrite} rows to the ledger{warnings ? `, including ${warnings} with warnings` : ""}? Ledger
+                  rows are never edited afterwards; later fixes are recorded as corrections.
+                </span>
+              )}
               <button type="button" disabled={busy} onClick={() => commit.mutate()}>
                 Commit now
               </button>
@@ -361,15 +384,23 @@ function RowView({
       <tr className={`row-${row.status}${unresolved.has(row.row_no) ? " row-unresolved" : ""}`}>
         <td>{row.row_no}</td>
         <td className={`status-${row.status}`}>{status}</td>
-        <td className="nowrap">{n?.trade_date ?? ""}</td>
+        <td className="nowrap">{n?.trade_date ?? n?.as_of ?? ""}</td>
         <td>{accountName ?? (untracked ? `not tracked (${untracked.number})` : "")}</td>
-        <td>{n?.type ?? ""}</td>
+        <td>{n?.type ?? (n?.line === "cash" ? "Cash" : n?.line === "position" ? "Position" : "")}</td>
         <td>
           {securityText(row)}
           {n?.security?.name && <div className="sub">{n.security.name}</div>}
         </td>
         <td className="num">{n?.quantity ?? ""}</td>
-        <td className="num">{n?.net_amount !== undefined ? `${n.net_amount} ${n.currency ?? ""}` : ""}</td>
+        <td className="num">
+          {n?.net_amount !== undefined
+            ? `${n.net_amount} ${n.currency ?? ""}`
+            : n?.cash != null
+              ? `${n.cash} ${n.currency ?? ""}`
+              : n?.broker_market_value != null
+                ? `${n.broker_market_value} ${n.value_currency ?? ""}`
+                : ""}
+        </td>
         <td>
           {(row.messages ?? []).map((m, i) => (
             <div key={i} className={`msg msg-${m.level}`}>

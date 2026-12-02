@@ -558,10 +558,15 @@ Proposed 2026-12-02 for M8 (issues #42-#47), for Oliver's review (Q-26).
   total. A tracked account of the broker missing from the file is reported in the batch counts
   (`not_in_snapshot`), not as a row.
 - **Commit** writes one `broker_snapshots` row per account and as-of date with its lines; a newer snapshot of the
-  same account and day supersedes the older one (kept, NFR-3).
+  same account and day supersedes the older one (kept, NFR-3). Two lines of one security are added together.
+- **Comparison** replays the whole ledger to the as-of date with no market data (quantities and cash only) and
+  compares the snapshot's account; book value is never compared (D-23).
+- **Accepting a difference** stores the note with the delta it was accepted at. It holds only while the delta is
+  the same: importing the missing history or a correction changes the delta, and the line is unresolved again
+  rather than silently "reconciled" (NFR-4). Removing an acceptance supersedes it.
 
 ## Open questions
 
 - **Q-26** Confirm D-44 (reconciliation in M8): snapshot files through the import flow, one staged row per line,
-  the parse check against the broker's totals, and a newer snapshot of the same account and day superseding the
-  older one.
+  the parse check against the broker's totals, a newer snapshot of the same account and day superseding the
+  older one, and an accepted difference holding only for the delta it was accepted at.

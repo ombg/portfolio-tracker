@@ -111,7 +111,7 @@ func (q *Queries) CommitLock(ctx context.Context) error {
 }
 
 const getBatchForCommit = `-- name: GetBatchForCommit :one
-SELECT b.status, b.source_file_id, b.broker_id, b.counts,
+SELECT b.status, b.source_file_id, b.broker_id, b.counts, b.kind,
        (SELECT count(*) FROM imports.import_rows r WHERE r.batch_id = b.id AND r.status = 'error')::bigint AS errors
 FROM imports.import_batches b
 WHERE b.id = $1
@@ -123,6 +123,7 @@ type GetBatchForCommitRow struct {
 	SourceFileID uuid.UUID
 	BrokerID     uuid.UUID
 	Counts       []byte
+	Kind         string
 	Errors       int64
 }
 
@@ -134,6 +135,7 @@ func (q *Queries) GetBatchForCommit(ctx context.Context, id uuid.UUID) (GetBatch
 		&i.SourceFileID,
 		&i.BrokerID,
 		&i.Counts,
+		&i.Kind,
 		&i.Errors,
 	)
 	return i, err

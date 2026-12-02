@@ -120,7 +120,7 @@ func (q *Queries) ListImportRows(ctx context.Context, batchID uuid.UUID) ([]List
 
 const listImports = `-- name: ListImports :many
 
-SELECT b.id, b.status, b.parser, b.parser_version, b.counts, b.created_at, b.committed_at, b.account_id,
+SELECT b.id, b.status, b.kind, b.parser, b.parser_version, b.counts, b.created_at, b.committed_at, b.account_id,
        br.code AS broker_code, br.name AS broker_name,
        f.id AS file_id, f.original_name, f.size, f.sha256, f.uploaded_at,
        COALESCE((
@@ -150,6 +150,7 @@ type ListImportsParams struct {
 type ListImportsRow struct {
 	ID            uuid.UUID
 	Status        string
+	Kind          string
 	Parser        string
 	ParserVersion string
 	Counts        []byte
@@ -182,6 +183,7 @@ func (q *Queries) ListImports(ctx context.Context, arg ListImportsParams) ([]Lis
 		if err := rows.Scan(
 			&i.ID,
 			&i.Status,
+			&i.Kind,
 			&i.Parser,
 			&i.ParserVersion,
 			&i.Counts,

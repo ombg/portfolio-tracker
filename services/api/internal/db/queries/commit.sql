@@ -5,7 +5,7 @@
 SELECT pg_advisory_xact_lock(4242001);
 
 -- name: GetBatchForCommit :one
-SELECT b.status, b.source_file_id, b.broker_id, b.counts,
+SELECT b.status, b.source_file_id, b.broker_id, b.counts, b.kind,
        (SELECT count(*) FROM imports.import_rows r WHERE r.batch_id = b.id AND r.status = 'error')::bigint AS errors
 FROM imports.import_batches b
 WHERE b.id = @id

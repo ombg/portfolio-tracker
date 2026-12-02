@@ -58,6 +58,7 @@ class Row:
     status: str
     normalized: dict[str, Any] | None = None
     messages: list[dict[str, Any]] = field(default_factory=list)
+    account_id: str | None = None  # snapshot lines: the tracked account, also on error rows (not stored)
 
 
 class ParseError(Exception):
@@ -68,6 +69,8 @@ class Parser(Protocol):
     broker: str  # core.brokers.code
     name: str
     version: str
+    # import_batches.kind: 'activities', or 'snapshot' for holdings files, which also have
+    # detect(data, filename) -> bool (D-44).
 
     def parse(self, data: bytes, filename: str, ctx: ParseContext) -> list[Row]: ...
 
