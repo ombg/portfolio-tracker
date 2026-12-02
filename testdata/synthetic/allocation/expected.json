@@ -9,7 +9,10 @@
     "value": "5000.00",
     "share": "0.461255",
     "lines": 3,
-    "unclassified": false
+    "unclassified": false,
+    "target": "0.5",
+    "variance_share": "-0.038745",
+    "variance_value": "-420.00"
    },
    {
     "key": "Financials",
@@ -17,7 +20,10 @@
     "value": "1500.00",
     "share": "0.138376",
     "lines": 1,
-    "unclassified": false
+    "unclassified": false,
+    "target": "0.1",
+    "variance_share": "0.038376",
+    "variance_value": "416.00"
    },
    {
     "key": "Fixed income",
@@ -25,7 +31,10 @@
     "value": "1500.00",
     "share": "0.138376",
     "lines": 2,
-    "unclassified": false
+    "unclassified": false,
+    "target": "0.2",
+    "variance_share": "-0.061624",
+    "variance_value": "-668.00"
    },
    {
     "key": "Cash",
@@ -33,7 +42,21 @@
     "value": "340.00",
     "share": "0.031365",
     "lines": 2,
-    "unclassified": false
+    "unclassified": false,
+    "target": "0.05",
+    "variance_share": "-0.018635",
+    "variance_value": "-202.00"
+   },
+   {
+    "key": "Information Technology",
+    "label": "Information Technology",
+    "value": "0",
+    "share": "0",
+    "lines": 0,
+    "unclassified": false,
+    "target": "0.1",
+    "variance_share": "-0.1",
+    "variance_value": "-1084.00"
    },
    {
     "key": "Unclassified",
@@ -41,7 +64,10 @@
     "value": "2500.00",
     "share": "0.230627",
     "lines": 1,
-    "unclassified": true
+    "unclassified": true,
+    "target": "0",
+    "variance_share": "0.230627",
+    "variance_value": "2500.00"
    }
   ],
   "industry": [
@@ -211,7 +237,10 @@
     "value": "4000.00",
     "share": "0.369004",
     "lines": 2,
-    "unclassified": false
+    "unclassified": false,
+    "target": "0.3",
+    "variance_share": "0.069004",
+    "variance_value": "748.00"
    },
    {
     "key": "Canada",
@@ -219,7 +248,10 @@
     "value": "3200.00",
     "share": "0.295203",
     "lines": 4,
-    "unclassified": false
+    "unclassified": false,
+    "target": "0.4",
+    "variance_share": "-0.104797",
+    "variance_value": "-1136.00"
    },
    {
     "key": "United States",
@@ -227,7 +259,10 @@
     "value": "2640.00",
     "share": "0.243542",
     "lines": 2,
-    "unclassified": false
+    "unclassified": false,
+    "target": "0.3",
+    "variance_share": "-0.056458",
+    "variance_value": "-612.00"
    },
    {
     "key": "Managed portfolio",
@@ -235,7 +270,10 @@
     "value": "1000.00",
     "share": "0.092251",
     "lines": 1,
-    "unclassified": false
+    "unclassified": false,
+    "target": "0",
+    "variance_share": "0.092251",
+    "variance_value": "1000.00"
    }
   ],
   "currency": [
@@ -416,5 +454,15 @@
    "currency": "EUR",
    "amount": "10.00"
   }
- ]
+ ],
+ "targets": {
+  "sector": {
+   "sum_pct": "95",
+   "flag": "targets_not_100"
+  },
+  "region": {
+   "sum_pct": "100",
+   "flag": ""
+  }
+ }
 }

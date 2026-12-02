@@ -135,13 +135,24 @@ M7 screens (D-42):
   allocation": per bucket a ranked bar, value and share, "Unclassified" flagged; "Allocation by" with a choice of
   asset class, region, currency, country, market-cap group, industry, broker, account type and security (securities
   link to their page, a managed account says "account-level only"); "Left out": each line without a value, its
-  account and the reason (no price, no FX rate, negative cash with its amount).
+  account and the reason (no price, no FX rate, negative cash with its amount). A dimension with targets adds
+  target, variance (signed pp) and variance (CAD) columns, and a note when its targets do not add up to 100%.
+  "Targets": choose sector, asset class, region or currency; rows of bucket (from the allowed list) and target %,
+  add and remove, the running sum, "Save targets" (replaces that dimension's set).
 
 ### Allocation API (FR-11, D-42)
 - `GET /api/allocation?scope=` -> `{scope, as_of, currency, accounts[], securities[], total (null when nothing has a
   value), excluded: [{kind, account_id, security_id?, label, reason, currency?, amount?}], dimensions: [{key,
   buckets: [{key, label, value, share, lines, unclassified}]}], concentration: {largest {key, label, value, share},
-  top10_share, top[], count}}`. 400 `invalid_scope`; 404 for an unknown or another user's account (FR-1).
+  top10_share, top[], count}}`. 400 `invalid_scope`; 404 for an unknown or another user's account (FR-1). With
+  targets, a dimension carries `targets: {sum_pct, flag?}` and its buckets `target`, `variance_share`,
+  `variance_value` (else null).
+- `GET /api/targets` -> `{targets: {sector: [{bucket, target_pct, updated_at}], asset_class, region, currency}}`;
+  `PUT /api/targets/{dimension}` `{targets: [{bucket, target_pct}]}` replaces that dimension's set (empty clears)
+  -> `{dimension, targets}`. Buckets are normalised to the allowed list (sector: GICS + fund buckets; asset class
+  and region: D-42's lists + Managed portfolio; currency: a known code or Managed portfolio); 422
+  `validation_failed` names the row for an unknown or repeated bucket or a target outside 0-100 or with more than 4
+  decimal places; 404 for another dimension.
 
 ### Market API (FR-6, FR-5, D-39)
 - `GET /api/market/status` -> `{state, provider, market_open, last_close_date, last_success_at, last_run_at,

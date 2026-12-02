@@ -13,6 +13,7 @@ import (
 
 	"github.com/ombg/portfolio-tracker/services/api/internal/allocation"
 	"github.com/ombg/portfolio-tracker/services/api/internal/classify"
+	"github.com/ombg/portfolio-tracker/services/api/internal/db/dbq"
 )
 
 // AllocationReport is GET /api/allocation.
@@ -27,7 +28,12 @@ type AllocationReport struct {
 
 // Allocation builds the diversification report for one scope.
 func (s *Store) Allocation(ctx context.Context, userID uuid.UUID, sc Scope) (*AllocationReport, error) {
-	st, err := s.load(ctx, userID, nil)
+	var targets Targets
+	st, err := s.load(ctx, userID, func(q *dbq.Queries) error {
+		var err error
+		targets, err = s.readTargets(ctx, q)
+		return err
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -38,7 +44,12 @@ func (s *Store) Allocation(ctx context.Context, userID uuid.UUID, sc Scope) (*Al
 	}
 	rep := &AllocationReport{Scope: sc.String(), AsOf: s.Today().Format(time.DateOnly), Currency: "CAD",
 		Accounts: []Account{}, Securities: []Security{}}
-	var in allocation.Input
+	in := allocation.Input{Targets: map[string][]allocation.Target{}}
+	for dim, rows := range targets {
+		for _, t := range rows {
+			in.Targets[dim] = append(in.Targets[dim], allocation.Target{Bucket: t.Bucket, Pct: t.TargetPct})
+		}
+	}
 	scoped := map[string]bool{}
 	for _, a := range st.accounts {
 		if !st.inScope(a, sc) {

@@ -1,37 +1,246 @@
 {
-  "_comment": "D-42: four accounts (one managed, two brokers). Values are CAD now; classifications are what internal/classify returns (null = unclassified).",
-  "accounts": [
-    {"id": "T", "name": "TFSA", "type": "TFSA", "broker": "Questrade", "managed": false},
-    {"id": "N", "name": "Margin", "type": "NON_REGISTERED", "broker": "Questrade", "managed": false},
-    {"id": "W", "name": "WS RRSP", "type": "RRSP", "broker": "Wealthsimple", "managed": false},
-    {"id": "M", "name": "Robo", "type": "RRSP", "broker": "Questrade", "managed": true}
+ "_comment": "D-42: four accounts (one managed, two brokers). Values are CAD now; classifications are what internal/classify returns (null = unclassified).",
+ "accounts": [
+  {
+   "id": "T",
+   "name": "TFSA",
+   "type": "TFSA",
+   "broker": "Questrade",
+   "managed": false
+  },
+  {
+   "id": "N",
+   "name": "Margin",
+   "type": "NON_REGISTERED",
+   "broker": "Questrade",
+   "managed": false
+  },
+  {
+   "id": "W",
+   "name": "WS RRSP",
+   "type": "RRSP",
+   "broker": "Wealthsimple",
+   "managed": false
+  },
+  {
+   "id": "M",
+   "name": "Robo",
+   "type": "RRSP",
+   "broker": "Questrade",
+   "managed": true
+  }
+ ],
+ "positions": [
+  {
+   "account_id": "T",
+   "security_id": "QZGR",
+   "label": "QZGR",
+   "currency": "CAD",
+   "value": "3000.00",
+   "classification": {
+    "sector": "Multi-sector fund",
+    "industry": "Fund",
+    "asset_class": "Equity",
+    "market_cap_group": "Fund",
+    "country": "CA",
+    "region": "Global"
+   }
+  },
+  {
+   "account_id": "N",
+   "security_id": "QZGR",
+   "label": "QZGR",
+   "currency": "CAD",
+   "value": "1000.00",
+   "classification": {
+    "sector": "Multi-sector fund",
+    "industry": "Fund",
+    "asset_class": "Equity",
+    "market_cap_group": "Fund",
+    "country": "CA",
+    "region": "Global"
+   }
+  },
+  {
+   "account_id": "N",
+   "security_id": "ZZUS",
+   "label": "ZZUS",
+   "currency": "USD",
+   "value": "2500.00",
+   "classification": {
+    "sector": null,
+    "industry": null,
+    "asset_class": "Equity",
+    "market_cap_group": null,
+    "country": "US",
+    "region": "United States"
+   }
+  },
+  {
+   "account_id": "W",
+   "security_id": "QZBK",
+   "label": "QZBK",
+   "currency": "CAD",
+   "value": "1500.00",
+   "classification": {
+    "sector": "Financials",
+    "industry": "Banks",
+    "asset_class": "Equity",
+    "market_cap_group": "Large",
+    "country": "CA",
+    "region": "Canada"
+   }
+  },
+  {
+   "account_id": "W",
+   "security_id": "QZBD",
+   "label": "QZBD",
+   "currency": "CAD",
+   "value": "1000.00",
+   "classification": {
+    "sector": "Fixed income",
+    "industry": "Fund",
+    "asset_class": "Fixed income",
+    "market_cap_group": "Fund",
+    "country": "CA",
+    "region": "Canada"
+   }
+  },
+  {
+   "account_id": "T",
+   "security_id": "QZNP",
+   "label": "QZNP",
+   "currency": "CAD",
+   "value": null,
+   "classification": {
+    "sector": null,
+    "industry": null,
+    "asset_class": "Equity",
+    "market_cap_group": null,
+    "country": "CA",
+    "region": "Canada"
+   }
+  },
+  {
+   "account_id": "M",
+   "security_id": "QZRB",
+   "label": "QZRB",
+   "currency": "CAD",
+   "value": "800.00",
+   "classification": {
+    "sector": "Multi-sector fund",
+    "industry": "Fund",
+    "asset_class": "Equity",
+    "market_cap_group": "Fund",
+    "country": "CA",
+    "region": "Canada"
+   }
+  },
+  {
+   "account_id": "M",
+   "security_id": "QZRX",
+   "label": "QZRX",
+   "currency": "CAD",
+   "value": null,
+   "classification": {
+    "sector": "Multi-sector fund",
+    "industry": "Fund",
+    "asset_class": "Equity",
+    "market_cap_group": "Fund",
+    "country": "CA",
+    "region": "Canada"
+   }
+  },
+  {
+   "account_id": "T",
+   "security_id": "GIC1",
+   "label": "GIC1",
+   "currency": "CAD",
+   "value": "500.00",
+   "classification": {
+    "sector": "Fixed income",
+    "industry": "GIC",
+    "asset_class": "Fixed income",
+    "market_cap_group": "GIC",
+    "country": "CA",
+    "region": "Canada"
+   }
+  }
+ ],
+ "cash": [
+  {
+   "account_id": "T",
+   "currency": "CAD",
+   "amount": "200.00",
+   "rate": null
+  },
+  {
+   "account_id": "T",
+   "currency": "USD",
+   "amount": "0",
+   "rate": "1.40"
+  },
+  {
+   "account_id": "N",
+   "currency": "USD",
+   "amount": "100.00",
+   "rate": "1.40"
+  },
+  {
+   "account_id": "N",
+   "currency": "CAD",
+   "amount": "-50.00",
+   "rate": null
+  },
+  {
+   "account_id": "W",
+   "currency": "EUR",
+   "amount": "10.00",
+   "rate": null
+  },
+  {
+   "account_id": "M",
+   "currency": "CAD",
+   "amount": "200.00",
+   "rate": null
+  }
+ ],
+ "targets": {
+  "sector": [
+   {
+    "bucket": "Multi-sector fund",
+    "pct": "50"
+   },
+   {
+    "bucket": "Financials",
+    "pct": "10"
+   },
+   {
+    "bucket": "Fixed income",
+    "pct": "20"
+   },
+   {
+    "bucket": "Information Technology",
+    "pct": "10"
+   },
+   {
+    "bucket": "Cash",
+    "pct": "5"
+   }
   ],
-  "positions": [
-    {"account_id": "T", "security_id": "QZGR", "label": "QZGR", "currency": "CAD", "value": "3000.00",
-     "classification": {"sector": "Multi-sector fund", "industry": "Fund", "asset_class": "Equity", "market_cap_group": "Fund", "country": "CA", "region": "Global"}},
-    {"account_id": "N", "security_id": "QZGR", "label": "QZGR", "currency": "CAD", "value": "1000.00",
-     "classification": {"sector": "Multi-sector fund", "industry": "Fund", "asset_class": "Equity", "market_cap_group": "Fund", "country": "CA", "region": "Global"}},
-    {"account_id": "N", "security_id": "ZZUS", "label": "ZZUS", "currency": "USD", "value": "2500.00",
-     "classification": {"sector": null, "industry": null, "asset_class": "Equity", "market_cap_group": null, "country": "US", "region": "United States"}},
-    {"account_id": "W", "security_id": "QZBK", "label": "QZBK", "currency": "CAD", "value": "1500.00",
-     "classification": {"sector": "Financials", "industry": "Banks", "asset_class": "Equity", "market_cap_group": "Large", "country": "CA", "region": "Canada"}},
-    {"account_id": "W", "security_id": "QZBD", "label": "QZBD", "currency": "CAD", "value": "1000.00",
-     "classification": {"sector": "Fixed income", "industry": "Fund", "asset_class": "Fixed income", "market_cap_group": "Fund", "country": "CA", "region": "Canada"}},
-    {"account_id": "T", "security_id": "QZNP", "label": "QZNP", "currency": "CAD", "value": null,
-     "classification": {"sector": null, "industry": null, "asset_class": "Equity", "market_cap_group": null, "country": "CA", "region": "Canada"}},
-    {"account_id": "M", "security_id": "QZRB", "label": "QZRB", "currency": "CAD", "value": "800.00",
-     "classification": {"sector": "Multi-sector fund", "industry": "Fund", "asset_class": "Equity", "market_cap_group": "Fund", "country": "CA", "region": "Canada"}},
-    {"account_id": "M", "security_id": "QZRX", "label": "QZRX", "currency": "CAD", "value": null,
-     "classification": {"sector": "Multi-sector fund", "industry": "Fund", "asset_class": "Equity", "market_cap_group": "Fund", "country": "CA", "region": "Canada"}},
-    {"account_id": "T", "security_id": "GIC1", "label": "GIC1", "currency": "CAD", "value": "500.00",
-     "classification": {"sector": "Fixed income", "industry": "GIC", "asset_class": "Fixed income", "market_cap_group": "GIC", "country": "CA", "region": "Canada"}}
-  ],
-  "cash": [
-    {"account_id": "T", "currency": "CAD", "amount": "200.00", "rate": null},
-    {"account_id": "T", "currency": "USD", "amount": "0", "rate": "1.40"},
-    {"account_id": "N", "currency": "USD", "amount": "100.00", "rate": "1.40"},
-    {"account_id": "N", "currency": "CAD", "amount": "-50.00", "rate": null},
-    {"account_id": "W", "currency": "EUR", "amount": "10.00", "rate": null},
-    {"account_id": "M", "currency": "CAD", "amount": "200.00", "rate": null}
+  "region": [
+   {
+    "bucket": "Canada",
+    "pct": "40"
+   },
+   {
+    "bucket": "United States",
+    "pct": "30"
+   },
+   {
+    "bucket": "Global",
+    "pct": "30"
+   }
   ]
+ }
 }

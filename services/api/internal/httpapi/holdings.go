@@ -17,6 +17,37 @@ func (h *holdingHandlers) routes(r chi.Router) {
 	r.Get("/api/securities/{id}", h.security)
 	r.Get("/api/income", h.income)
 	r.Get("/api/allocation", h.allocation)
+	r.Get("/api/targets", h.targets)
+	r.Put("/api/targets/{dimension}", h.setTargets)
+}
+
+// targets are the user's allocation targets (FR-11, D-42).
+func (h *holdingHandlers) targets(w http.ResponseWriter, r *http.Request) {
+	userID, _ := UserID(r.Context())
+	out, err := h.store.Targets(r.Context(), userID)
+	if err != nil {
+		writeHoldingsError(w, "targets", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"targets": out})
+}
+
+// setTargets replaces one dimension's targets; an empty list clears them.
+func (h *holdingHandlers) setTargets(w http.ResponseWriter, r *http.Request) {
+	userID, _ := UserID(r.Context())
+	var in struct {
+		Targets []holdings.TargetInput `json:"targets"`
+	}
+	if !decodeBody(w, r, &in) {
+		return
+	}
+	dim := chi.URLParam(r, "dimension")
+	out, err := h.store.SetTargets(r.Context(), userID, dim, in.Targets)
+	if err != nil {
+		writeHoldingsError(w, "set targets", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"dimension": dim, "targets": out})
 }
 
 // allocation is diversification by current market value for one scope (FR-11, AC-10, AC-11, D-42).

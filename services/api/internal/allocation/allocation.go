@@ -49,6 +49,8 @@ const (
 
 const SharePlaces = 6
 
+var hundred = decimal.NewFromInt(100)
+
 // Account is one account of the scope.
 type Account struct {
 	ID      string
@@ -80,7 +82,20 @@ type Input struct {
 	Accounts  []Account
 	Positions []Position
 	Cash      []Cash
+	Targets   map[string][]Target // dimension -> the user's targets (FR-11)
 }
+
+// Target is the user's target for one bucket, in percent (25 = 25%).
+type Target struct {
+	Bucket string
+	Pct    decimal.Decimal
+}
+
+// Dimensions that take targets (D-42).
+var TargetDimensions = []string{Sector, AssetClass, Region, Currency}
+
+// FlagTargetsNot100: a dimension's targets do not sum to 100%; shown as they are, never rescaled.
+const FlagTargetsNot100 = "targets_not_100"
 
 // cashPlace is the country and region of a cash balance by its currency (D-42).
 var cashPlace = map[string][2]string{"CAD": {"CA", "Canada"}, "USD": {"US", "United States"},
@@ -201,11 +216,23 @@ type Bucket struct {
 	Share        decimal.Decimal `json:"share"`
 	Lines        int             `json:"lines"`
 	Unclassified bool            `json:"unclassified"` // flag missing_metadata
+	// With targets in the dimension (a bucket without one has target 0): target as a share, variance in shares
+	// (actual - target; x 100 = percentage points) and in CAD (value - target x total).
+	Target        *decimal.Decimal `json:"target"`
+	VarianceShare *decimal.Decimal `json:"variance_share"`
+	VarianceValue *decimal.Decimal `json:"variance_value"`
+}
+
+// Targets summarises a dimension's targets.
+type Targets struct {
+	SumPct decimal.Decimal `json:"sum_pct"`
+	Flag   string          `json:"flag,omitempty"` // targets_not_100
 }
 
 type Dimension struct {
 	Key     string   `json:"key"`
 	Buckets []Bucket `json:"buckets"`
+	Targets *Targets `json:"targets"` // nil: no targets for this dimension
 }
 
 // Excluded is a line left out of every dimension, with why.
@@ -288,9 +315,30 @@ func Compute(in Input) Report {
 			b.Lines++
 		}
 		d := Dimension{Key: dim, Buckets: []Bucket{}}
+		targets := map[string]decimal.Decimal{}
+		if ts := in.Targets[dim]; len(ts) > 0 {
+			d.Targets = &Targets{}
+			for _, t := range ts {
+				targets[t.Bucket] = t.Pct.Div(hundred)
+				d.Targets.SumPct = d.Targets.SumPct.Add(t.Pct)
+				if byKey[t.Bucket] == nil && rep.Total != nil { // a target for a bucket nothing is in yet
+					byKey[t.Bucket] = &Bucket{Key: t.Bucket, Label: t.Bucket}
+					order = append(order, t.Bucket)
+				}
+			}
+			if !d.Targets.SumPct.Equal(hundred) {
+				d.Targets.Flag = FlagTargetsNot100
+			}
+		}
 		for _, k := range order {
 			b := *byKey[k]
 			b.Share = share(b.Value)
+			if d.Targets != nil {
+				t := targets[k]
+				vs := b.Share.Sub(t)
+				vv := b.Value.Sub(t.Mul(total)).Round(2)
+				b.Target, b.VarianceShare, b.VarianceValue = &t, &vs, &vv
+			}
 			d.Buckets = append(d.Buckets, b)
 		}
 		sortBuckets(d.Buckets)

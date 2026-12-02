@@ -25,5 +25,16 @@ Used by `ac9-income.spec.ts` with `questrade/synthetic_income` (user G), each wi
 | `QZIN.TO` | 2024-11-01 20.00, 2025-06-02 21.00, 2025-11-26 21.90, 2025-11-27 22.00 | 2024-12-13, 2025-03-14, 2025-06-13 0.25; 2025-09-12 0.30 |
 | `ZZIN` | 2025-05-01 100.00, 2025-11-25 109.00, 2025-11-26 110.00 | 2025-05-23, 2025-08-22, 2025-11-07 0.50 USD |
 
+Used by `ac10-diversification.spec.ts` with `questrade/synthetic_diversification` (user H), each with an
+`instrumentType` that classifies the security (D-42):
+
+| Yahoo symbol | instrumentType | Closes |
+| --- | --- | --- |
+| `QZDV.TO` | ETF | 2025-01-03 20.00, 2025-06-02 22.00, 2025-11-27 25.00 |
+| `QZBN.TO` | EQUITY | 2025-01-03 30.00, 2025-06-02 35.00, 2025-11-27 40.00 |
+| `ZZDV` | EQUITY | 2025-01-03 100.00, 2025-06-02 120.00, 2025-11-26 150.00 USD |
+
+`QZDX.TO` has no file: "No price", left out of the allocation.
+
 Bank of Canada `FXUSDCAD`: 2025-06-09 1.3650, 2025-06-10 1.3700, 2025-11-26 1.4010, 2025-11-27 1.4000. The other e2e
 users' symbols (QZHG.TO, ZZHU, ...) have no file, so their holdings show "No price" (AC-8 expectations).

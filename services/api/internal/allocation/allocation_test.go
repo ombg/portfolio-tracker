@@ -53,6 +53,10 @@ func goldenInput(t *testing.T) Input {
 			Amount    string  `json:"amount"`
 			Rate      *string `json:"rate"`
 		} `json:"cash"`
+		Targets map[string][]struct {
+			Bucket string `json:"bucket"`
+			Pct    string `json:"pct"`
+		} `json:"targets"`
 	}
 	fixture(t, "input.json", &raw)
 	var in Input
@@ -68,6 +72,12 @@ func goldenInput(t *testing.T) Input {
 		in.Cash = append(in.Cash, Cash{AccountID: c.AccountID, Currency: c.Currency,
 			Amount: decimal.RequireFromString(c.Amount), Rate: dec(c.Rate)})
 	}
+	in.Targets = map[string][]Target{}
+	for dim, ts := range raw.Targets {
+		for _, x := range ts {
+			in.Targets[dim] = append(in.Targets[dim], Target{Bucket: x.Bucket, Pct: decimal.RequireFromString(x.Pct)})
+		}
+	}
 	return in
 }
 
@@ -77,7 +87,14 @@ type expected struct {
 		Key, Label, Value, Share string
 		Lines                    int
 		Unclassified             bool
+		Target                   *string `json:"target"`
+		VarianceShare            *string `json:"variance_share"`
+		VarianceValue            *string `json:"variance_value"`
 	} `json:"dimensions"`
+	Targets map[string]struct {
+		SumPct string `json:"sum_pct"`
+		Flag   string `json:"flag"`
+	} `json:"targets"`
 	Concentration struct {
 		Largest struct{ Key, Label, Value, Share string } `json:"largest"`
 		Top10   string                                    `json:"top10_share"`
@@ -132,9 +149,32 @@ func TestGolden(t *testing.T) {
 			}
 			eq(t, d.Key+" "+b.Key+" value", b.Value, x.Value)
 			eq(t, d.Key+" "+b.Key+" share", b.Share, x.Share)
+			for _, f := range []struct {
+				name string
+				got  *decimal.Decimal
+				want *string
+			}{{"target", b.Target, x.Target}, {"variance share", b.VarianceShare, x.VarianceShare},
+				{"variance value", b.VarianceValue, x.VarianceValue}} {
+				switch {
+				case (f.got == nil) != (f.want == nil):
+					t.Errorf("%s %s %s = %v, want %v", d.Key, b.Key, f.name, f.got, f.want)
+				case f.got != nil:
+					eq(t, d.Key+" "+b.Key+" "+f.name, *f.got, *f.want)
+				}
+			}
 			sum = sum.Add(b.Value)
 		}
 		eq(t, d.Key+" sums to the total", sum, want.Total) // nothing dropped
+		wt, has := want.Targets[d.Key]
+		switch {
+		case has != (d.Targets != nil):
+			t.Errorf("%s targets %+v, want %v", d.Key, d.Targets, has)
+		case has:
+			eq(t, d.Key+" target sum", d.Targets.SumPct, wt.SumPct)
+			if d.Targets.Flag != wt.Flag {
+				t.Errorf("%s flag %q, want %q", d.Key, d.Targets.Flag, wt.Flag)
+			}
+		}
 	}
 
 	c := rep.Concentration

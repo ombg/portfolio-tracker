@@ -32,6 +32,16 @@ type CoreAccount struct {
 	UpdatedAt      time.Time
 }
 
+type CoreAllocationTarget struct {
+	ID           uuid.UUID
+	UserID       uuid.UUID
+	Dimension    string
+	Bucket       string
+	TargetPct    decimal.Decimal
+	CreatedAt    time.Time
+	SupersededAt *time.Time
+}
+
 type CoreBroker struct {
 	ID   uuid.UUID
 	Code string
