@@ -14,6 +14,8 @@ from .http import Fetcher
 
 SOURCE = "yahoo"
 BASE = "https://query1.finance.yahoo.com/v8/finance/chart/"
+# The chart's instrumentType as a security type (D-42); anything else (INDEX, CURRENCY, ...) classifies nothing.
+TYPES = {"EQUITY": "stock", "ETF": "etf", "MUTUALFUND": "fund"}
 
 
 def _utc(ts: Decimal | int) -> datetime:
@@ -104,4 +106,5 @@ class Yahoo:
                                           currency=currency))
         dividends.sort(key=lambda x: x.ex_date)
         return History(symbol=symbol, currency=currency, closes=closes, dividends=dividends,
-                       splits=[s for s in splits if start <= s.day <= end], source=SOURCE, fetched_at=self.now())
+                       splits=[s for s in splits if start <= s.day <= end], source=SOURCE, fetched_at=self.now(),
+                       security_type=TYPES.get(str(meta.get("instrumentType") or "")))

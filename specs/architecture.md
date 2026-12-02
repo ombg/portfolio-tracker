@@ -124,6 +124,41 @@ M4 screens (D-39; route `#/market`, nav gains "Market data"):
 - Security page (not for GICs): "Override price" (date, price, reason) and the list of this security's overrides,
   removed ones included with their time.
 
+M7 screens (D-42):
+- Security page: "Classification" card: each field (type, sector, industry, asset class, country, region, market-cap
+  group) with its value ("Unclassified" flagged when none), its basis (your override, provider, default) and, under
+  an override, the value without it; "Override classification" (field, value from the allowed list or a country
+  code or industry text, reason) and the list of this security's classification overrides, removed ones included.
+  The header's type is the effective one.
+- Diversification page (route `#/diversification`, nav "Diversification"; scope as Holdings): "Market value" summary
+  (total CAD with how many lines it leaves out, largest holding and its share, top 10 share of how many); "Sector
+  allocation": per bucket a ranked bar, value and share, "Unclassified" flagged; "Allocation by" with a choice of
+  asset class, region, currency, country, market-cap group, industry, broker, account type and security (securities
+  link to their page, a managed account says "account-level only"); "Left out": each line without a value, its
+  account and the reason (no price, no FX rate, negative cash with its amount). A dimension with targets adds
+  target, variance (signed pp) and variance (CAD) columns, and a note when its targets do not add up to 100%.
+  "Targets": choose sector, asset class, region or currency; rows of bucket (from the allowed list) and target %,
+  add and remove, the running sum, "Save targets" (replaces that dimension's set).
+- Classifications page (route `#/classifications`, "Edit classifications" on Diversification; D-43): every security
+  of the ledger with a select (allowed list) or text cell (industry, country) per field; overrides bold, unclassified
+  flagged, edited cells marked; "Only securities with unclassified fields"; "Export CSV", "Import CSV" (the file's
+  changes are loaded into the cells, its problems listed by line, ignored columns named); one reason, "Save N
+  changes", "Discard edits". A rejected batch lists each problem by security and field.
+
+### Allocation API (FR-11, D-42)
+- `GET /api/allocation?scope=` -> `{scope, as_of, currency, accounts[], securities[], total (null when nothing has a
+  value), excluded: [{kind, account_id, security_id?, label, reason, currency?, amount?}], dimensions: [{key,
+  buckets: [{key, label, value, share, lines, unclassified}]}], concentration: {largest {key, label, value, share},
+  top10_share, top[], count}}`. 400 `invalid_scope`; 404 for an unknown or another user's account (FR-1). With
+  targets, a dimension carries `targets: {sum_pct, flag?}` and its buckets `target`, `variance_share`,
+  `variance_value` (else null).
+- `GET /api/targets` -> `{targets: {sector: [{bucket, target_pct, updated_at}], asset_class, region, currency}}`;
+  `PUT /api/targets/{dimension}` `{targets: [{bucket, target_pct}]}` replaces that dimension's set (empty clears)
+  -> `{dimension, targets}`. Buckets are normalised to the allowed list (sector: GICS + fund buckets; asset class
+  and region: D-42's lists + Managed portfolio; currency: a known code or Managed portfolio); 422
+  `validation_failed` names the row for an unknown or repeated bucket or a target outside 0-100 or with more than 4
+  decimal places; 404 for another dimension.
+
 ### Market API (FR-6, FR-5, D-39)
 - `GET /api/market/status` -> `{state, provider, market_open, last_close_date, last_success_at, last_run_at,
   last_run_status, next_run_at, stale[], unpriced[], runs[]}`, from market-data's `/internal/status` seen through the
@@ -135,7 +170,11 @@ M4 screens (D-39; route `#/market`, nav gains "Market data"):
   (no scheduled run yet), else `failed` or `partial` from the latest intraday/close run (also `partial` while a held
   security has no price), else `stale` when any price is stale, else `success`. Never shown as success otherwise
   (NFR-4).
-- `GET/POST /api/overrides/prices`, `DELETE /api/overrides/prices/{id}`; the same for `/api/overrides/fx`.
+- `GET/POST /api/overrides/prices`, `DELETE /api/overrides/prices/{id}`; the same for `/api/overrides/fx` and
+  `/api/overrides/classification` (D-42: `{security_id, field, value, reason}`; the value is normalised to the
+  allowed list, case-insensitively, a country to its upper-case code; 422 names `field`, `value`, `reason` or
+  `security_id`; a GIC's type cannot be changed). `GET /api/securities/{id}` gains `classification`: per field
+  `{value, basis (override, provider, default, none), without_override, override_id}`.
   A POST needs a reason; a DELETE supersedes (the row stays, NFR-3). RLS per user (#29).
   - `GET /api/overrides/prices[?security_id=]` -> `{overrides: [{id, security {id, symbol, name}, date, price,
     currency, reason, created_at, superseded_at}]}`, active first, newest day first, removed ones included.
@@ -146,6 +185,17 @@ M4 screens (D-39; route `#/market`, nav gains "Market data"):
     `POST /api/overrides/fx` `{base, quote?, date, rate, reason}`: `base` a known currency other than CAD, `quote`
     CAD if given.
   - `DELETE .../{id}` -> 204; 404 `not_found` for a missing, already removed or another user's override.
+  - `POST /api/overrides/classification/batch` `{reason, changes: [{security_id, field, value (null removes the
+    active override)}]}` -> 200 `{created, removed, unchanged}`; all or nothing (D-43). 422 `validation_failed`
+    with `field` `reason` or `changes` (empty, over 2000), or `field: changes` with `items: [{index, field,
+    message}]` for every invalid change (unknown field, value not allowed, the same security and field twice, not
+    in the caller's ledger, a GIC's type).
+  - `GET /api/classifications` -> `{securities: [{security, classification}]}`: every security of the caller's
+    ledger, by symbol (unlisted last), then name (D-43).
+  - `GET /api/classifications/csv` -> `text/csv` attachment `classifications.csv`; `POST /api/classifications/csv`
+    `{csv}` -> `{rows, changes: [{line, security_id, field, from, value}], errors: [{line, column?, message}],
+    ignored_columns}`, saving nothing; 422 `field: csv` for a file that cannot be read (empty, no `security_id` or
+    `symbol` column, a column twice) or over 64 KB.
   - Holdings `valuation` gains `price_override` and `fx_override` (`{id, date, reason}` or null); `price_source`
     and `fx_source` are `override` then, and a ledger row's `fx_source` can be `override`.
 

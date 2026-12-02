@@ -1,6 +1,6 @@
 # Decisions and PRD review
 
-Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23). D-41 confirmed 2026-12-01 (Q-24).
+Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23). D-41 confirmed 2026-12-01 (Q-24). D-42 and D-43 confirmed 2026-12-01 (Q-25).
 Source of requirements: `chatgpt/docs/portfolio-tracker-requirements.md` (the PRD).
 This file records (a) where the PRD needs clarification or a change and (b) every design decision taken to satisfy it.
 Each decision has an ID; specs reference them as `D-n`. Superseded decisions stay here, marked as such.
@@ -463,6 +463,82 @@ Proposed 2026-12-01 for M6 (issues #35-#37); confirmed by Oliver 2026-12-01 (Q-2
     amount = quantity now x latest amount; pay date = ex-date + the median days from ex-date to the user's own past
     payments of that security (0-45 days), else unknown (listed by ex-date).
 - **Scopes.** All accounts, registered, non-registered and each account, as Holdings (calculations.md).
+
+### D-42 Diversification in M7
+Proposed 2026-12-01 for M7 (issues #38-#41); confirmed by Oliver 2026-12-01 (Q-25).
+- **No metadata provider.** Yahoo's quoteSummary (sector, industry, country, market cap) needs a browser session
+  token, and it refused the generic client (D-39: the client stays generic, never a browser). M7 therefore classifies
+  from what is known without it, and from the user's overrides; a provider can fill the same fields later (Q-25).
+  Q-25 (1) answered: the user enters them, many at once in the bulk editor or a CSV file (D-43).
+- **Security type.** The chart API already sends `instrumentType` with every history request: EQUITY -> `stock`,
+  ETF -> `etf`, MUTUALFUND -> `fund`. market-data sets it on a security whose type is still NULL (D-37) through
+  `market.classify_security(id, type)`, which changes nothing else; a REIT stays `stock` until the user says so.
+- **Fields, per user and security** (`v_security_effective`'s role is taken by `internal/classify`): `type`,
+  `sector` (the 11 GICS sectors plus Multi-sector fund, Fixed income, Commodity, Cash; D-9), `industry` (text),
+  `asset_class` (Equity, Fixed income, Cash, Commodity, Real estate, Multi-asset), `country` (ISO 3166 alpha-2:
+  the issuer's domicile for a stock, the fund's domicile for a fund; D-10), `region` (Canada, United States,
+  International developed, Emerging markets, Global) and `market_cap_group` (Mega, Large, Mid, Small, Micro; D-19).
+  Each value carries its basis: `override` (the user's active override), `provider` (type only, for now) or
+  `default`; no value -> "Unclassified" with the flag `missing_metadata`, never dropped.
+- **Defaults.** By the effective type:
+
+  | Type | Sector | Industry | Asset class | Market-cap group |
+  | --- | --- | --- | --- | --- |
+  | stock | - | - | Equity | - |
+  | reit | Real Estate | REIT | Real estate | - |
+  | etf, fund | Multi-sector fund | Fund | from the sector: Fixed income, Commodity, Cash, else Equity | Fund |
+  | cash_equivalent | Cash | Cash | Cash | Cash |
+  | gic | Fixed income | GIC | Fixed income | GIC |
+  | NULL | - | - | - | - |
+
+  Country: the listing's (TSX, TSXV, NEO, CSE -> CA; a US exchange -> US; a GIC -> CA). Region: the `region`
+  override (exposure region, D-10, e.g. XEF -> International developed), else from the country: CA Canada, US
+  United States, a developed market (AT AU BE CH DE DK ES FI FR GB HK IE IL IT JP NL NO NZ PT SE SG)
+  International developed, any other Emerging markets.
+- **Overrides** (`core.security_overrides`, FR-5, AC-13): (security, field, value, reason), one active per user,
+  security and field; a new one supersedes it, removing one sets `superseded_at` (NFR-3), and the default or
+  provider value returns. Only securities in the user's ledger. The provider's type in `core.securities` is never
+  changed by an override, so the original stays visible next to it.
+- **Allocation** (`GET /api/allocation?scope=`): current market value in CAD per bucket for each dimension (sector,
+  industry, asset class, market-cap group, country, region, trading currency, broker, account type, security), as a
+  share of the scope's total. Cash counts: each positive balance at its currency's current rate, as sector, industry,
+  asset class and market-cap group Cash, its currency, and the country and region of its currency (CAD Canada, USD
+  United States, EUR International developed); a negative balance (margin) is left out and listed. A managed
+  account is one line (D-14): asset class Managed portfolio, sector Multi-sector fund, every other look-through
+  dimension "Managed portfolio". A position without a market value is left out and counted, never shown as 0.
+  The chart is ranked horizontal bars beside the table, in one hue, rather than the PRD's pie or donut: up to 15
+  sector buckets cannot be told apart as slices, and bars on one baseline compare exactly. EUR cash takes the
+  country code EU.
+- **Concentration.** Largest single security and top 10 securities as shares of the total (a managed account is
+  one line; cash is not a security).
+- **Targets** (`core.allocation_targets`, FR-11): per user, for sector, asset class, region and currency, a set of
+  (bucket, target %) replaced as a whole. They apply to every scope. A dimension with targets gets, per bucket:
+  target % (0 when not set), variance (pp) = actual - target, variance ($) = value - target x total. Targets that do
+  not sum to 100% are shown and flagged `targets_not_100`, not rescaled.
+
+### D-43 Classification by hand: bulk editor and CSV
+Proposed 2026-12-01 for M7 from Oliver's answer to Q-25 (1); confirmed 2026-12-01 (#109).
+- **No metadata provider.** Sector, industry, country and market cap are entered by the user. Checked: EODHD
+  (installed plugin, free key) answers 403 for fundamentals on the free plan (prices and FX work, 20 calls a day);
+  Yahoo's quoteSummary needs a browser session (D-42). Finnhub, FMP and Alpha Vantage were not evaluated: with at
+  most about 50 securities per user, typing three fields per stock is less work than another API key and cache. A
+  provider can still fill the same fields later, below the user's overrides (basis `provider`).
+- **Bulk editor** (route `#/classifications`, linked from Diversification as "Edit classifications"): every security
+  of the user's ledger (held now or before) in one table, a column per field (type, sector, industry, asset class,
+  country, region, market-cap group). Overrides bold, unclassified fields flagged, edited cells marked. A changed
+  cell becomes the user's override; an emptied overridden cell removes it (the default returns); a value equal to
+  what applies is no change. One reason for the whole save. A GIC's type stays locked (D-26).
+- **Batch save** (`POST /api/overrides/classification/batch`): all or nothing in one transaction; each set value
+  supersedes the active override of its field exactly as a single override does (NFR-3); a value equal to the active
+  override, or a removal with none, is unchanged. One invalid change rejects the batch with every problem by index.
+- **CSV** (`GET /api/classifications/csv`, `POST /api/classifications/csv`): the export has `security_id, symbol,
+  exchange, name` and one column per field with the value that applies now (empty when unclassified). Reading an
+  edited file saves nothing: it returns the changes to review (loaded into the editor's cells) and the problems by
+  line. A row is found by `security_id`, else by a symbol that is unique among the user's securities; a field column
+  left out changes nothing; other columns are ignored and listed; a line with any invalid cell yields no change; a
+  quoting error rejects the whole file. Cells starting with `= + - @` are exported with a leading `'` (CSV injection)
+  and read back without it. The file goes through JSON (D-33), at most 64 KB.
+- RLS as everywhere (D-1): another user's security is "not a security in your ledger", in the batch and in a file.
 
 ## Open questions
 

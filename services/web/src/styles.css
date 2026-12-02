@@ -146,3 +146,27 @@ section.card h2 { margin-top: 0; }
 .bar { fill: var(--accent); }
 .key-value { color: var(--accent); font-weight: 600; }
 .key-contrib { color: var(--muted); font-weight: 600; }
+
+/* Diversification (D-42): ranked bars beside the figures, one hue, rounded at the data end. */
+.allocation .bar-cell { width: 40%; }
+.hbar { display: block; height: 10px; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
+.segmented.wrap { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+.segmented.wrap button, .segmented.wrap button:first-child, .segmented.wrap button:last-child { border-radius: 6px; border-left: 1px solid var(--border); }
+.segmented.wrap button[aria-pressed="true"] { border-color: var(--accent); }
+@media (max-width: 600px) { .allocation .bar-cell { display: none; } }
+p.warning { color: var(--warning); }
+.target-row { align-items: end; margin-bottom: 12px; }
+@media (max-width: 700px) {
+  .topbar { flex-wrap: wrap; }
+  nav { flex-wrap: wrap; order: 3; width: 100%; margin-left: 0; gap: 4px 14px; }
+}
+
+/* Classifications editor (D-43) */
+table.class-grid th[scope="row"] { min-width: 160px; }
+table.class-grid td { padding: 4px 6px; }
+table.class-grid select, table.class-grid input { max-width: 190px; font-size: 0.85rem; padding: 4px 6px; }
+table.class-grid .basis-override { font-weight: 600; }
+table.class-grid .missing { border-color: var(--warning); color: var(--warning); }
+table.class-grid .edited { background: var(--notice-bg); border-color: var(--accent); }
+.save-bar { position: sticky; bottom: 0; margin-top: 12px; }
+.csv-bar { margin: 12px 0 4px; }

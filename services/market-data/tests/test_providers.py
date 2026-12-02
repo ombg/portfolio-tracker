@@ -56,12 +56,13 @@ def test_history_undoes_split_adjustment(fetcher):
                                                              (9, "25.4100")]
     assert [(d.ex_date, d.amount) for d in h.dividends] == [(date(2025, 1, 7), Decimal("0.120000"))]
     assert [(s.day, s.ratio) for s in h.splits] == [(date(2025, 1, 9), Decimal(2))]
-    assert (h.currency, h.source, h.fetched_at) == ("CAD", "yahoo", NOW)
+    assert (h.currency, h.source, h.fetched_at, h.security_type) == ("CAD", "yahoo", NOW, "etf")
 
 
 def test_history_window_and_missing(fetcher):
     h = Yahoo(fetcher).history("ZZUS", date(2025, 1, 8), date(2025, 1, 9))
     assert [c.day.day for c in h.closes] == [8, 9]
+    assert h.security_type == "stock"  # instrumentType EQUITY (D-42)
     with pytest.raises(NotFound):
         Yahoo(fetcher).history("QZNO.TO", date(2025, 1, 6), date(2025, 1, 10))
 

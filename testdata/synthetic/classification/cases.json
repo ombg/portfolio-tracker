@@ -1,0 +1,148 @@
+{
+  "_comment": "D-42: one security per case. expected: field -> [value, basis, value without the override]. Worked by hand from the defaults table in decisions.md D-42.",
+  "cases": [
+    {
+      "name": "broad ETF on the TSX, no overrides",
+      "input": {"type": "etf", "exchange": "TSX", "overrides": {}},
+      "expected": {
+        "type": ["etf", "provider", "etf"],
+        "sector": ["Multi-sector fund", "default", "Multi-sector fund"],
+        "industry": ["Fund", "default", "Fund"],
+        "asset_class": ["Equity", "default", "Equity"],
+        "country": ["CA", "default", "CA"],
+        "region": ["Canada", "default", "Canada"],
+        "market_cap_group": ["Fund", "default", "Fund"]
+      }
+    },
+    {
+      "name": "US stock without overrides: sector, industry and market-cap group unclassified",
+      "input": {"type": "stock", "exchange": "US", "overrides": {}},
+      "expected": {
+        "type": ["stock", "provider", "stock"],
+        "sector": [null, "none", null],
+        "industry": [null, "none", null],
+        "asset_class": ["Equity", "default", "Equity"],
+        "country": ["US", "default", "US"],
+        "region": ["United States", "default", "United States"],
+        "market_cap_group": [null, "none", null]
+      }
+    },
+    {
+      "name": "not classified yet (type NULL, D-37), listed on the TSX",
+      "input": {"type": null, "exchange": "TSX", "overrides": {}},
+      "expected": {
+        "type": [null, "none", null],
+        "sector": [null, "none", null],
+        "industry": [null, "none", null],
+        "asset_class": [null, "none", null],
+        "country": ["CA", "default", "CA"],
+        "region": ["Canada", "default", "Canada"],
+        "market_cap_group": [null, "none", null]
+      }
+    },
+    {
+      "name": "GIC, unlisted",
+      "input": {"type": "gic", "exchange": null, "overrides": {}},
+      "expected": {
+        "type": ["gic", "provider", "gic"],
+        "sector": ["Fixed income", "default", "Fixed income"],
+        "industry": ["GIC", "default", "GIC"],
+        "asset_class": ["Fixed income", "default", "Fixed income"],
+        "country": ["CA", "default", "CA"],
+        "region": ["Canada", "default", "Canada"],
+        "market_cap_group": ["GIC", "default", "GIC"]
+      }
+    },
+    {
+      "name": "cash equivalent on the TSXV",
+      "input": {"type": "cash_equivalent", "exchange": "TSXV", "overrides": {}},
+      "expected": {
+        "type": ["cash_equivalent", "provider", "cash_equivalent"],
+        "sector": ["Cash", "default", "Cash"],
+        "industry": ["Cash", "default", "Cash"],
+        "asset_class": ["Cash", "default", "Cash"],
+        "country": ["CA", "default", "CA"],
+        "region": ["Canada", "default", "Canada"],
+        "market_cap_group": ["Cash", "default", "Cash"]
+      }
+    },
+    {
+      "name": "international ETF on the TSX with an exposure-region override (D-10, XEF)",
+      "input": {"type": "etf", "exchange": "TSX", "overrides": {"region": "International developed"}},
+      "expected": {
+        "type": ["etf", "provider", "etf"],
+        "sector": ["Multi-sector fund", "default", "Multi-sector fund"],
+        "industry": ["Fund", "default", "Fund"],
+        "asset_class": ["Equity", "default", "Equity"],
+        "country": ["CA", "default", "CA"],
+        "region": ["International developed", "override", "Canada"],
+        "market_cap_group": ["Fund", "default", "Fund"]
+      }
+    },
+    {
+      "name": "bond ETF: a Fixed income sector override carries the asset class with it",
+      "input": {"type": "etf", "exchange": "US", "overrides": {"sector": "Fixed income"}},
+      "expected": {
+        "type": ["etf", "provider", "etf"],
+        "sector": ["Fixed income", "override", "Multi-sector fund"],
+        "industry": ["Fund", "default", "Fund"],
+        "asset_class": ["Fixed income", "default", "Fixed income"],
+        "country": ["US", "default", "US"],
+        "region": ["United States", "default", "United States"],
+        "market_cap_group": ["Fund", "default", "Fund"]
+      }
+    },
+    {
+      "name": "balanced fund with an asset-class override",
+      "input": {"type": "fund", "exchange": "TSX", "overrides": {"asset_class": "Multi-asset"}},
+      "expected": {
+        "type": ["fund", "provider", "fund"],
+        "sector": ["Multi-sector fund", "default", "Multi-sector fund"],
+        "industry": ["Fund", "default", "Fund"],
+        "asset_class": ["Multi-asset", "override", "Equity"],
+        "country": ["CA", "default", "CA"],
+        "region": ["Canada", "default", "Canada"],
+        "market_cap_group": ["Fund", "default", "Fund"]
+      }
+    },
+    {
+      "name": "US-listed stock of a German issuer, classified by the user: the region follows the country",
+      "input": {"type": "stock", "exchange": "US", "overrides": {"sector": "Information Technology", "industry": "Software", "country": "DE", "market_cap_group": "Large"}},
+      "expected": {
+        "type": ["stock", "provider", "stock"],
+        "sector": ["Information Technology", "override", null],
+        "industry": ["Software", "override", null],
+        "asset_class": ["Equity", "default", "Equity"],
+        "country": ["DE", "override", "US"],
+        "region": ["International developed", "default", "International developed"],
+        "market_cap_group": ["Large", "override", null]
+      }
+    },
+    {
+      "name": "emerging-market issuer",
+      "input": {"type": "stock", "exchange": "US", "overrides": {"country": "BR"}},
+      "expected": {
+        "type": ["stock", "provider", "stock"],
+        "sector": [null, "none", null],
+        "industry": [null, "none", null],
+        "asset_class": ["Equity", "default", "Equity"],
+        "country": ["BR", "override", "US"],
+        "region": ["Emerging markets", "default", "Emerging markets"],
+        "market_cap_group": [null, "none", null]
+      }
+    },
+    {
+      "name": "a stock the user says is a REIT: the type override drives the defaults",
+      "input": {"type": "stock", "exchange": "TSX", "overrides": {"type": "reit"}},
+      "expected": {
+        "type": ["reit", "override", "stock"],
+        "sector": ["Real Estate", "default", "Real Estate"],
+        "industry": ["REIT", "default", "REIT"],
+        "asset_class": ["Real estate", "default", "Real estate"],
+        "country": ["CA", "default", "CA"],
+        "region": ["Canada", "default", "Canada"],
+        "market_cap_group": [null, "none", null]
+      }
+    }
+  ]
+}

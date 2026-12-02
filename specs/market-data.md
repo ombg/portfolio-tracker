@@ -9,7 +9,7 @@ Interface `Provider` with `quotes(symbols)`, `history(symbol, start, end)`, `met
 
 | Provider | Used for | Notes |
 | --- | --- | --- |
-| Yahoo Finance chart API (`httpx`, `marketdata/providers/yahoo.py`) | latest quotes, daily closes, dividend and split history, intraday FX | free, unofficial, rate-limited; one request per symbol, a failure is recorded for that symbol and the run goes on; retry with backoff on 429/5xx; sector/industry metadata (quoteSummary) follows with M7 |
+| Yahoo Finance chart API (`httpx`, `marketdata/providers/yahoo.py`) | latest quotes, daily closes, dividend and split history, intraday FX | free, unofficial, rate-limited; one request per symbol, a failure is recorded for that symbol and the run goes on; retry with backoff on 429/5xx; the chart's `instrumentType` classifies a security's type (D-42) |
 | Bank of Canada Valet API | official daily USD/CAD and EUR/CAD history | published once per business day; used for transaction-date and historical FX |
 
 Symbol format for Yahoo: TSX `QZGR.TO`, TSX units `AP-UN.TO`, US as is.
@@ -43,10 +43,13 @@ Each run writes `market.refresh_runs`. API exposes `GET /api/market/status`:
 | Market closed | outside schedule; last close shown with its date |
 
 ## Metadata
-Provider sector strings are mapped to GICS through `core.sector_map` (D-9). Market cap (stocks only) is refreshed
-weekly into `securities.market_cap`; the group thresholds are in D-19. Unknown strings -> "Unclassified" plus a
-data-quality issue. Fund domicile and asset class come from the provider when available, else default by security
-type and must be confirmed by the user (data-quality issue `missing_metadata`).
+Every history request (close and backfill runs) reads the chart's `instrumentType`: EQUITY -> `stock`, ETF -> `etf`,
+MUTUALFUND -> `fund`. A security whose type is still NULL (D-37) gets it through `market.classify_security`; a type
+already set is never changed. Sector, industry, country and market cap have no provider (D-42, D-43): Yahoo's
+quoteSummary needs a browser session token and refuses the generic client. The classification is derived in
+portfolio-api from the type, the listing and the user's overrides (`decisions.md` D-42); an unclassified field is
+the bucket "Unclassified" with the data-quality flag `missing_metadata`. The user fills them by hand, in bulk or
+from a CSV file (D-43).
 
 ## Overrides
 Price and FX overrides are stored in `core` (portfolio-api), never in `market`, so provider data stays intact.

@@ -20,16 +20,15 @@ UPDATE `transactions` or `transaction_corrections` (D-7); a database test guards
 | brokers | id, code (`questrade`, `wealthsimple`), name | global; more brokers = new rows + parser |
 | accounts (U) | id, user_id, portfolio_id, broker_id, external_number, name, type, is_registered, base_currency, status (`open`,`closed`,`archived`), management (`self_directed`,`robo`), analysis_level (`security`,`account`), opened_on, closed_on, notes, migration_meta jsonb | type in TFSA, FHSA, RRSP, RESP, NON_REGISTERED, OTHER; is_registered derived from type except OTHER; robo implies analysis_level account (D-14) |
 | currencies | code, name, minor_units | CAD, USD, EUR seeded |
-| securities | id, name, security_type (`stock`,`etf`,`fund`,`reit`,`cash_equivalent`,`gic`; NULL = not classified yet, D-37), trading_currency, asset_class, issuer_country, fund_domicile, market_cap, market_cap_as_of, identifiers jsonb (isin, cusip, figi), gic_issuer, gic_rate, gic_maturity | global; provider-filled; market-cap group derived (D-19); GIC terms only on `gic` rows (D-26); created by portfolio-api at commit (D-35) |
+| securities | id, name, security_type (`stock`,`etf`,`fund`,`reit`,`cash_equivalent`,`gic`; NULL = not classified yet, D-37), trading_currency, identifiers jsonb (isin, cusip, figi), gic_issuer, gic_rate, gic_maturity | global; the type comes from the import or market data (`market.classify_security`, D-42); GIC terms only on `gic` rows (D-26); created by portfolio-api at commit (D-35) |
 | security_symbols | security_id, symbol, exchange (`TSX`,`TSXV`,`NEO`,`CSE`,`US`), valid_from, valid_to (exclusive) | D-15; periods of one symbol on one exchange never overlap (exclusion constraint) |
 | security_aliases (U nullable) | security_id, broker_id, alias, user_id | broker codes; `user_id` NULL = global (owner-maintained, readable by all), else visible to and written by that user only; unique per (user, broker, alias) |
-| sector_map | provider, provider_sector, gics_sector | D-9 |
-| security_overrides (U) | id, user_id, security_id, field, value, reason, created_at, superseded_at | sector, industry, region, exposure_region, asset_class, name... (FR-5) |
+| security_overrides (U) | id, user_id, security_id, field, value, reason, created_at, superseded_at | FR-5, D-42: field in `type`, `sector`, `industry`, `asset_class`, `country`, `region`, `market_cap_group`; same lifecycle as price_overrides, one active per (user, security, field) |
 | price_overrides (U) | id, user_id, security_id, price_date, price, currency, reason, created_at, superseded_at | FR-5, D-39: the user's close of a day in the security's trading currency; never deleted, removal sets `superseded_at`; one active per (user, security, day), a new one supersedes it |
 | fx_overrides (U) | id, user_id, base, quote, rate_date, rate, reason, created_at, superseded_at | FR-5, D-39: rate of one `base` in CAD (`quote` = CAD only until M5); same lifecycle as price_overrides |
 | transactions (U) | id, user_id, account_id, type, trade_date, settle_date, record_date NULL, security_id NULL, quantity, split_ratio NULL, price, commission, gross_amount, net_amount, currency, fx_rate_to_cad NULL, fx_source, withholding_tax, related_id NULL, link_basis NULL, group_id NULL, transfer_status NULL, counterparty_account_id NULL, origin (`import`,`manual`,`opening_balance`), source_file_id NULL, source_row_no NULL, natural_key, raw jsonb, imported_at, import_batch_id NULL | immutable (D-7); source fields required when origin = import; one row per staged row (unique batch + row no); `withholding_tax` on a dividend = tax attributed to it (D-37) |
 | transaction_corrections (U) | id, user_id, transaction_id, field, old_value jsonb, new_value jsonb, reason, created_at | latest row per field wins; JSON null clears a field; void = field `voided` (`true`/`false`); also records automatic links of late transfer legs (D-35) |
-| allocation_targets (U) | user_id, portfolio_id, dimension (`sector`,`region`,`asset_class`,`currency`), bucket, target_pct | FR-11 |
+| allocation_targets (U) | id, user_id, dimension (`sector`,`asset_class`,`region`,`currency`), bucket, target_pct (0-100, 4 places), created_at, superseded_at | FR-11, D-42: per user (one portfolio each), applied to every scope; saving a dimension's set supersedes its active rows and inserts the new ones (never deleted, NFR-3); one active row per (user, dimension, bucket) |
 | broker_snapshots (U) | id, user_id, account_id, as_of, source (`import`,`manual`), source_file_id NULL | D-11, D-22 |
 | snapshot_lines (U) | snapshot_id, security_id NULL, currency, quantity NULL, cash NULL, broker_book_value NULL, broker_market_value NULL, value_currency NULL | security NULL = cash line; broker values informational |
 | recalc_queue (U) | account_id (PK), user_id, from_date, enqueued_at | D-13, D-40: one row per account, the earliest day out of date; filled by triggers on transactions, transaction_corrections, price_overrides and fx_overrides, and by `core.recalc_mark_market()` (new closes and daily rates) and `core.recalc_pending(through)` (the day rolling over) |
@@ -60,8 +59,6 @@ FEE rows may be negative (fee refunds, D-21).
 ### Views
 - `v_ledger`: transactions with corrections applied, voided rows removed, plus `corrected` (any correction). Defined
   with `security_invoker`, so the caller's RLS applies.
-- `v_security_effective`: provider metadata with the user's latest overrides applied, plus a `basis` column per field
-  (`provider`, `override`, `default`).
 - `v_cash`: cash balance per account per currency = sum of cash effects in `v_ledger`.
 
 ## imports schema (owner: importer)
@@ -111,4 +108,8 @@ Global facts about listings: no `user_id`, no RLS. pt_market writes them; pt_app
 Functions (`SECURITY DEFINER`, executable by pt_market only): `market.universe()` -> security_id, symbol, exchange,
 trading_currency, first_trade_date, held (GICs excluded); `market.fx_start()` -> currency, first_date. Neither
 returns a user id, account or quantity.
-`provider_metadata` (sector, industry, country from Yahoo's quoteSummary) arrives with M7, where it is used.
+No provider fills sector, industry, country or market cap (D-42, D-43): a classification is derived per user in
+portfolio-api (`internal/classify`) from the security's type and listing, the defaults and the user's overrides
+(entered one by one, in the bulk editor or from a CSV file, D-43).
+`market.classify_security(id, type)` (`SECURITY DEFINER`, pt_market) sets the type of a security that is still NULL
+from the chart API's `instrumentType` and changes nothing else.

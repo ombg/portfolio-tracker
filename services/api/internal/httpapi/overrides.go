@@ -21,18 +21,31 @@ func (h *overrideHandlers) routes(r chi.Router) {
 	r.Get("/api/overrides/fx", h.listFX)
 	r.Post("/api/overrides/fx", h.createFX)
 	r.Delete("/api/overrides/fx/{id}", h.removeFX)
+	r.Get("/api/overrides/classification", h.listClassifications)
+	r.Post("/api/overrides/classification", h.createClassification)
+	r.Post("/api/overrides/classification/batch", h.applyClassifications)
+	r.Delete("/api/overrides/classification/{id}", h.removeClassification)
+}
+
+// securityFilter reads the optional security_id query parameter; false after writing a 400.
+func securityFilter(w http.ResponseWriter, r *http.Request) (*uuid.UUID, bool) {
+	v := r.URL.Query().Get("security_id")
+	if v == "" {
+		return nil, true
+	}
+	id, err := uuid.Parse(v)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "bad_request", "security_id must be a uuid")
+		return nil, false
+	}
+	return &id, true
 }
 
 func (h *overrideHandlers) listPrices(w http.ResponseWriter, r *http.Request) {
 	userID, _ := UserID(r.Context())
-	var sec *uuid.UUID
-	if v := r.URL.Query().Get("security_id"); v != "" {
-		id, err := uuid.Parse(v)
-		if err != nil {
-			writeError(w, http.StatusBadRequest, "bad_request", "security_id must be a uuid")
-			return
-		}
-		sec = &id
+	sec, ok := securityFilter(w, r)
+	if !ok {
+		return
 	}
 	out, err := h.store.ListPrices(r.Context(), userID, sec)
 	if err != nil {
@@ -86,6 +99,58 @@ func (h *overrideHandlers) createFX(w http.ResponseWriter, r *http.Request) {
 
 func (h *overrideHandlers) removeFX(w http.ResponseWriter, r *http.Request) {
 	h.remove(w, r, "remove fx override", h.store.RemoveFX)
+}
+
+func (h *overrideHandlers) listClassifications(w http.ResponseWriter, r *http.Request) {
+	userID, _ := UserID(r.Context())
+	sec, ok := securityFilter(w, r)
+	if !ok {
+		return
+	}
+	out, err := h.store.ListClassifications(r.Context(), userID, sec)
+	if err != nil {
+		internalError(w, "list classification overrides", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"overrides": out})
+}
+
+func (h *overrideHandlers) createClassification(w http.ResponseWriter, r *http.Request) {
+	userID, _ := UserID(r.Context())
+	var in overrides.ClassificationInput
+	if !decodeBody(w, r, &in) {
+		return
+	}
+	o, err := h.store.CreateClassification(r.Context(), userID, in)
+	if err != nil {
+		writeOverrideError(w, "create classification override", err)
+		return
+	}
+	writeJSON(w, http.StatusCreated, o)
+}
+
+// applyClassifications saves the bulk editor's or a CSV file's changes together (D-43): all or none.
+func (h *overrideHandlers) applyClassifications(w http.ResponseWriter, r *http.Request) {
+	userID, _ := UserID(r.Context())
+	var in overrides.ClassificationBatch
+	if !decodeBody(w, r, &in) {
+		return
+	}
+	out, err := h.store.ApplyClassifications(r.Context(), userID, in)
+	var be *overrides.BatchError
+	if errors.As(err, &be) {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": "validation_failed", "field": "changes",
+			"message": "some changes are not valid; nothing was saved", "items": be.Items})
+		return
+	} else if err != nil {
+		writeOverrideError(w, "apply classification overrides", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+func (h *overrideHandlers) removeClassification(w http.ResponseWriter, r *http.Request) {
+	h.remove(w, r, "remove classification override", h.store.RemoveClassification)
 }
 
 // remove supersedes an active override (NFR-3: the row stays); 404 for a missing, removed or other user's one.

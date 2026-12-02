@@ -101,6 +101,12 @@ class Store:
                              VALUES (%s, %s, %s, %s) ON CONFLICT (security_id, day, source)
                              DO UPDATE SET ratio = EXCLUDED.ratio, fetched_at = now()""", (sid, s.day, s.ratio, source))
 
+    def classify(self, sid: UUID, security_type: str) -> bool:
+        """Sets the type of a security that is still unclassified (D-37, D-42); True when it changed."""
+        with self.tx() as c:
+            return c.execute("SELECT market.classify_security(%s, %s) AS changed",
+                             (sid, security_type)).fetchone()["changed"]
+
     def save_daily_fx(self, rates: list[FxRate]) -> None:
         with self.tx() as c:
             for r in rates:

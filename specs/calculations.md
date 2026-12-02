@@ -136,7 +136,7 @@ in range (D-40); d_end is the last cash flow (a position closed early ends with 
 - CAD: the row's broker rate, else the Bank of Canada rate of the pay date (previous business day when none);
   without a rate the CAD amounts are null, flagged `fx_missing`, and every total counts the payments it leaves out.
 - Groupings: month, quarter, year, account, security, currency (gross, withholding, net in CAD); trailing 12 months
-  = pay dates in (today - 1 year, today]. Sector and region come with M7. A managed account's payments are one line
+  = pay dates in (today - 1 year, today]. Sector and region are in Diversification (M7), not in income. A managed account's payments are one line
   "<account> portfolio" (D-14).
 - Concentration: share of trailing-12-month net income by security (the issuer; a GIC's issuer is its bank); top 10.
 - Estimates (labelled "estimate"; open positions in self-directed accounts; provider per-share amounts by ex-date):
@@ -153,11 +153,24 @@ in range (D-40); d_end is the last cash flow (a position closed early ends with 
     days); no lag known -> pay date null.
 
 ## Diversification (FR-11, D-9, D-10)
-- Weights by current market value in rc, filtered by scope.
-- Dimensions: GICS sector (+ fund buckets), industry, security, asset class, market-cap group (D-19), broker,
-  account type, trading currency, region, issuer country, fund domicile.
-- Sector table columns: actual %, value, target %, variance (pp) = actual - target, variance ($) = value -
-  target % * total.
-- Concentration: largest single security %, top-10 holdings %.
-- Accounts with `analysis_level = 'account'` contribute one line (D-14).
-- Rows without a classification appear as "Unclassified" with a data-quality flag, never dropped.
+- Weights by current market value in rc (CAD), filtered by scope (`internal/allocation`, D-42). Lines: each open
+  position of a self-directed account (market value as in Holdings); each positive cash balance at its currency's
+  latest rate (CAD as is; no rate -> left out, `fx_missing`); each managed account as one line = its priced
+  positions + its positive cash (D-14). A position without a price (`no_price`) and a negative balance
+  (`negative_cash`) are left out and listed, never counted as 0. Total = the sum of the lines; share = bucket value
+  / total, 6 places, half up.
+- Dimensions: sector (GICS + fund buckets), industry, asset class, market-cap group (D-19), country (issuer or fund
+  domicile), region, trading currency, broker, account type, security. A position takes its classification
+  (D-42); cash is Cash in sector, industry, asset class and market-cap group, its currency, and the country and
+  region of its currency (CAD -> CA, Canada; USD -> US, United States; EUR -> EU, International developed); a
+  managed account is Multi-sector fund, Managed portfolio in every other look-through dimension, and its own
+  broker and account type. In the security dimension one security's positions are one bucket, cash is "Cash" and a
+  managed account is "<account> portfolio".
+- Buckets: largest first, ties by name, "Unclassified" last with the flag `missing_metadata`; every dimension
+  sums to the total (nothing dropped).
+- Concentration: over the security dimension without cash: the largest bucket's share, and the share of the ten
+  largest (their summed value / total).
+- Targets (sector, asset class, region, currency; D-42): when a dimension has any, every bucket gets target
+  (target % / 100; 0 when not set), variance share = share - target (x 100 = pp) and variance value = value -
+  target x total, rounded to cents. A target bucket nothing is in yet is a bucket of 0. Targets whose sum is not
+  100% are shown as entered and flagged `targets_not_100` with the sum.
