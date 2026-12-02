@@ -10,6 +10,7 @@ import { MarketPage } from "./MarketPage";
 import { DashboardPage } from "./DashboardPage";
 import { IncomePage } from "./IncomePage";
 import { DiversificationPage } from "./DiversificationPage";
+import { ClassificationsPage } from "./ClassificationsPage";
 import { href, useRoute } from "./route";
 
 export function App() {
@@ -54,7 +55,7 @@ export function App() {
           </a>
           <a
             href={href({ page: "diversification" })}
-            aria-current={route.page === "diversification" ? "page" : undefined}
+            aria-current={route.page === "diversification" || route.page === "classifications" ? "page" : undefined}
           >
             Diversification
           </a>
@@ -84,6 +85,7 @@ export function App() {
         {route.page === "market" && <MarketPage />}
         {route.page === "income" && <IncomePage />}
         {route.page === "diversification" && <DiversificationPage />}
+        {route.page === "classifications" && <ClassificationsPage />}
       </main>
     </>
   );

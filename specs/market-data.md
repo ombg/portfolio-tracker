@@ -45,10 +45,11 @@ Each run writes `market.refresh_runs`. API exposes `GET /api/market/status`:
 ## Metadata
 Every history request (close and backfill runs) reads the chart's `instrumentType`: EQUITY -> `stock`, ETF -> `etf`,
 MUTUALFUND -> `fund`. A security whose type is still NULL (D-37) gets it through `market.classify_security`; a type
-already set is never changed. Sector, industry, country and market cap have no provider yet (D-42, Q-25): Yahoo's
+already set is never changed. Sector, industry, country and market cap have no provider (D-42, D-43): Yahoo's
 quoteSummary needs a browser session token and refuses the generic client. The classification is derived in
 portfolio-api from the type, the listing and the user's overrides (`decisions.md` D-42); an unclassified field is
-the bucket "Unclassified" with the data-quality flag `missing_metadata`.
+the bucket "Unclassified" with the data-quality flag `missing_metadata`. The user fills them by hand, in bulk or
+from a CSV file (D-43).
 
 ## Overrides
 Price and FX overrides are stored in `core` (portfolio-api), never in `market`, so provider data stays intact.

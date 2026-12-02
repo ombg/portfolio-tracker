@@ -19,6 +19,9 @@ func (h *holdingHandlers) routes(r chi.Router) {
 	r.Get("/api/allocation", h.allocation)
 	r.Get("/api/targets", h.targets)
 	r.Put("/api/targets/{dimension}", h.setTargets)
+	r.Get("/api/classifications", h.classifications)
+	r.Get("/api/classifications/csv", h.classificationsCSV)
+	r.Post("/api/classifications/csv", h.readClassificationsCSV)
 }
 
 // targets are the user's allocation targets (FR-11, D-42).
