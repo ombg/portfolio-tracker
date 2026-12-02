@@ -1,6 +1,6 @@
 # Decisions and PRD review
 
-Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23). D-41 confirmed 2026-12-01 (Q-24).
+Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23). D-41 confirmed 2026-12-01 (Q-24). D-42 and D-43 confirmed 2026-12-01 (Q-25).
 Source of requirements: `chatgpt/docs/portfolio-tracker-requirements.md` (the PRD).
 This file records (a) where the PRD needs clarification or a change and (b) every design decision taken to satisfy it.
 Each decision has an ID; specs reference them as `D-n`. Superseded decisions stay here, marked as such.
@@ -465,8 +465,8 @@ Proposed 2026-12-01 for M6 (issues #35-#37); confirmed by Oliver 2026-12-01 (Q-2
 - **Scopes.** All accounts, registered, non-registered and each account, as Holdings (calculations.md).
 
 ### D-42 Diversification in M7
-Proposed 2026-12-01 for M7 (issues #38-#41), for Oliver's review (Q-25).
-- **No metadata provider yet.** Yahoo's quoteSummary (sector, industry, country, market cap) needs a browser session
+Proposed 2026-12-01 for M7 (issues #38-#41); confirmed by Oliver 2026-12-01 (Q-25).
+- **No metadata provider.** Yahoo's quoteSummary (sector, industry, country, market cap) needs a browser session
   token, and it refused the generic client (D-39: the client stays generic, never a browser). M7 therefore classifies
   from what is known without it, and from the user's overrides; a provider can fill the same fields later (Q-25).
   Q-25 (1) answered: the user enters them, many at once in the bulk editor or a CSV file (D-43).
@@ -517,7 +517,7 @@ Proposed 2026-12-01 for M7 (issues #38-#41), for Oliver's review (Q-25).
   not sum to 100% are shown and flagged `targets_not_100`, not rescaled.
 
 ### D-43 Classification by hand: bulk editor and CSV
-Proposed 2026-12-01 for M7, from Oliver's answer to Q-25 (1).
+Proposed 2026-12-01 for M7 from Oliver's answer to Q-25 (1); confirmed 2026-12-01 (#109).
 - **No metadata provider.** Sector, industry, country and market cap are entered by the user. Checked: EODHD
   (installed plugin, free key) answers 403 for fundamentals on the free plan (prices and FX work, 20 calls a day);
   Yahoo's quoteSummary needs a browser session (D-42). Finnhub, FMP and Alpha Vantage were not evaluated: with at
@@ -542,14 +542,4 @@ Proposed 2026-12-01 for M7, from Oliver's answer to Q-25 (1).
 
 ## Open questions
 
-- **Q-25** Confirm D-42 (diversification in M7). In particular: (1) a provider for sector, industry, country and
-  market cap (Yahoo quoteSummary needs a browser session; until one is chosen these come from overrides and the
-  defaults); (2) cash counted in the allocation, margin left out; (3) targets per user, applied to every scope.
-  - (1) Provider - can you consider any of these 3 providers ? All have a free-tier limit, so better to cache those values if it's not a one-time request.
-    - https://finnhub.io/docs/api
-    - https://site.financialmodelingprep.com/developer/docs
-    - https://www.alphavantage.co/
-    - Answered 2026-12-01 (Oliver): at most about 50 securities, so they are classified by hand instead: bulk editor
-      and CSV export/import (D-43). EODHD was checked first: fundamentals need a paid plan.
-  - (2) yes, sounds good.
-  - (3) yes, sounds good.
+None.
