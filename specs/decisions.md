@@ -505,6 +505,9 @@ Proposed 2026-12-01 for M7 (issues #38-#41), for Oliver's review (Q-25).
   United States, EUR International developed); a negative balance (margin) is left out and listed. A managed
   account is one line (D-14): asset class Managed portfolio, sector Multi-sector fund, every other look-through
   dimension "Managed portfolio". A position without a market value is left out and counted, never shown as 0.
+  The chart is ranked horizontal bars beside the table, in one hue, rather than the PRD's pie or donut: up to 15
+  sector buckets cannot be told apart as slices, and bars on one baseline compare exactly. EUR cash takes the
+  country code EU.
 - **Concentration.** Largest single security and top 10 securities as shares of the total (a managed account is
   one line; cash is not a security).
 - **Targets** (`core.allocation_targets`, FR-11): per user, for sector, asset class, region and currency, a set of

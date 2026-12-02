@@ -146,3 +146,11 @@ section.card h2 { margin-top: 0; }
 .bar { fill: var(--accent); }
 .key-value { color: var(--accent); font-weight: 600; }
 .key-contrib { color: var(--muted); font-weight: 600; }
+
+/* Diversification (D-42): ranked bars beside the figures, one hue, rounded at the data end. */
+.allocation .bar-cell { width: 40%; }
+.hbar { display: block; height: 10px; min-width: 2px; background: var(--accent); border-radius: 0 4px 4px 0; }
+.segmented.wrap { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 12px; }
+.segmented.wrap button, .segmented.wrap button:first-child, .segmented.wrap button:last-child { border-radius: 6px; border-left: 1px solid var(--border); }
+.segmented.wrap button[aria-pressed="true"] { border-color: var(--accent); }
+@media (max-width: 600px) { .allocation .bar-cell { display: none; } }

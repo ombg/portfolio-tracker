@@ -410,6 +410,49 @@ export interface ClassificationOverride {
   superseded_at: string | null;
 }
 
+// Diversification (FR-11, AC-10, AC-11, D-42): current market value in CAD per bucket of each dimension.
+export const ALLOCATION_DIMENSIONS = [
+  "sector", "industry", "asset_class", "market_cap_group", "country", "region", "currency", "broker", "account_type",
+  "security",
+] as const;
+export type AllocationDimension = (typeof ALLOCATION_DIMENSIONS)[number];
+
+export interface AllocationBucket {
+  key: string;
+  label: string;
+  value: string;
+  share: string;
+  lines: number;
+  unclassified: boolean;
+}
+
+export interface AllocationHolding {
+  key: string;
+  label: string;
+  value: string;
+  share: string;
+}
+
+export interface AllocationReport {
+  scope: string;
+  as_of: string;
+  currency: string;
+  accounts: HoldingsAccount[];
+  securities: HeldSecurity[];
+  total: string | null;
+  excluded: {
+    kind: "position" | "cash" | "managed";
+    account_id: string;
+    security_id?: string;
+    label: string;
+    reason: "no_price" | "fx_missing" | "negative_cash";
+    currency?: string;
+    amount?: string;
+  }[];
+  dimensions: { key: AllocationDimension; buckets: AllocationBucket[] }[];
+  concentration: { largest: AllocationHolding | null; top10_share: string | null; top: AllocationHolding[]; count: number };
+}
+
 // Market data status (FR-6, AC-12, D-39), seen through the caller's securities.
 export type MarketState = "success" | "partial" | "failed" | "stale" | "off" | "unavailable" | "never";
 
@@ -637,6 +680,8 @@ export const api = {
   securityPerformance: (id: string) => request<SecurityPerformance>("GET", `/api/securities/${id}/performance`),
   performance: (scope: string) =>
     request<PerformanceReport>("GET", `/api/performance?scope=${encodeURIComponent(scope)}`),
+  allocation: (scope: string) =>
+    request<AllocationReport>("GET", `/api/allocation?scope=${encodeURIComponent(scope)}`),
   income: (scope: string) => request<IncomeReport>("GET", `/api/income?scope=${encodeURIComponent(scope)}`),
   priceOverrides: (securityId?: string) =>
     request<{ overrides: PriceOverride[] }>(

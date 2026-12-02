@@ -130,6 +130,18 @@ M7 screens (D-42):
   an override, the value without it; "Override classification" (field, value from the allowed list or a country
   code or industry text, reason) and the list of this security's classification overrides, removed ones included.
   The header's type is the effective one.
+- Diversification page (route `#/diversification`, nav "Diversification"; scope as Holdings): "Market value" summary
+  (total CAD with how many lines it leaves out, largest holding and its share, top 10 share of how many); "Sector
+  allocation": per bucket a ranked bar, value and share, "Unclassified" flagged; "Allocation by" with a choice of
+  asset class, region, currency, country, market-cap group, industry, broker, account type and security (securities
+  link to their page, a managed account says "account-level only"); "Left out": each line without a value, its
+  account and the reason (no price, no FX rate, negative cash with its amount).
+
+### Allocation API (FR-11, D-42)
+- `GET /api/allocation?scope=` -> `{scope, as_of, currency, accounts[], securities[], total (null when nothing has a
+  value), excluded: [{kind, account_id, security_id?, label, reason, currency?, amount?}], dimensions: [{key,
+  buckets: [{key, label, value, share, lines, unclassified}]}], concentration: {largest {key, label, value, share},
+  top10_share, top[], count}}`. 400 `invalid_scope`; 404 for an unknown or another user's account (FR-1).
 
 ### Market API (FR-6, FR-5, D-39)
 - `GET /api/market/status` -> `{state, provider, market_open, last_close_date, last_success_at, last_run_at,

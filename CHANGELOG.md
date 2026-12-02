@@ -3,6 +3,12 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- Diversification (#40, FR-11, AC-10, AC-11, D-42 proposed): `internal/allocation` splits the scope's current
+  market value by sector, industry, asset class, market-cap group, country, region, currency, broker, account type
+  and security, with concentration (largest holding, top 10). Cash counts, margin and unpriced positions are left
+  out and listed, a managed account is one line, unclassified value is its own flagged bucket.
+  `GET /api/allocation?scope=` and the Diversification page (nav "Diversification") with ranked bars beside the
+  figures. Golden fixture `synthetic/allocation`.
 - Security classification (#38, FR-5, AC-13, D-42 proposed): `internal/classify` derives each security's type,
   sector, industry, asset class, country, region and market-cap group for the user, with its basis (override,
   provider, default) and the value without the override; unclassified fields are flagged. Market data classifies a
