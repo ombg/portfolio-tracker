@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"strings"
 	"testing"
@@ -93,6 +94,12 @@ func TestAllocationTargets(t *testing.T) {
 	wantStatus(t, h.do(http.MethodPut, "/api/targets/sector", `{"targets": []}`, h.a), http.StatusOK, "")
 	if s := decodeJSON[list](t, h.do(http.MethodGet, "/api/targets", "", h.a)).Targets["sector"]; len(s) != 0 {
 		t.Errorf("not cleared: %+v", s)
+	}
+	// Nothing is deleted (NFR-3): the cleared sector rows stay, superseded.
+	var all, active int
+	if err := h.store.Pool.QueryRow(context.Background(), `SELECT count(*), count(*) FILTER (WHERE superseded_at IS NULL)
+		FROM core.allocation_targets`).Scan(&all, &active); err != nil || all != 4 || active != 1 {
+		t.Errorf("rows %d, active %d, %v; want 4 and 1 (the currency target)", all, active, err)
 	}
 	wantStatus(t, h.do(http.MethodGet, "/api/targets", "", nil), http.StatusUnauthorized, "")
 }
