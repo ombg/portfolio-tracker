@@ -410,6 +410,63 @@ export interface ClassificationOverride {
   superseded_at: string | null;
 }
 
+// Diversification (FR-11, AC-10, AC-11, D-42): current market value in CAD per bucket of each dimension.
+export const ALLOCATION_DIMENSIONS = [
+  "sector", "industry", "asset_class", "market_cap_group", "country", "region", "currency", "broker", "account_type",
+  "security",
+] as const;
+export type AllocationDimension = (typeof ALLOCATION_DIMENSIONS)[number];
+
+export interface AllocationBucket {
+  key: string;
+  label: string;
+  value: string;
+  share: string;
+  lines: number;
+  unclassified: boolean;
+  target: string | null; // shares; set when the dimension has targets (a bucket without one has 0)
+  variance_share: string | null;
+  variance_value: string | null;
+}
+
+export const TARGET_DIMENSIONS = ["sector", "asset_class", "region", "currency"] as const;
+export type TargetDimension = (typeof TARGET_DIMENSIONS)[number];
+export interface TargetRow {
+  bucket: string;
+  target_pct: string;
+}
+
+export interface AllocationHolding {
+  key: string;
+  label: string;
+  value: string;
+  share: string;
+}
+
+export interface AllocationReport {
+  scope: string;
+  as_of: string;
+  currency: string;
+  accounts: HoldingsAccount[];
+  securities: HeldSecurity[];
+  total: string | null;
+  excluded: {
+    kind: "position" | "cash" | "managed";
+    account_id: string;
+    security_id?: string;
+    label: string;
+    reason: "no_price" | "fx_missing" | "negative_cash";
+    currency?: string;
+    amount?: string;
+  }[];
+  dimensions: {
+    key: AllocationDimension;
+    buckets: AllocationBucket[];
+    targets: { sum_pct: string; flag?: "targets_not_100" } | null;
+  }[];
+  concentration: { largest: AllocationHolding | null; top10_share: string | null; top: AllocationHolding[]; count: number };
+}
+
 // Market data status (FR-6, AC-12, D-39), seen through the caller's securities.
 export type MarketState = "success" | "partial" | "failed" | "stale" | "off" | "unavailable" | "never";
 
@@ -637,6 +694,11 @@ export const api = {
   securityPerformance: (id: string) => request<SecurityPerformance>("GET", `/api/securities/${id}/performance`),
   performance: (scope: string) =>
     request<PerformanceReport>("GET", `/api/performance?scope=${encodeURIComponent(scope)}`),
+  allocation: (scope: string) =>
+    request<AllocationReport>("GET", `/api/allocation?scope=${encodeURIComponent(scope)}`),
+  targets: () => request<{ targets: Record<TargetDimension, TargetRow[]> }>("GET", "/api/targets").then((r) => r.targets),
+  setTargets: (dimension: TargetDimension, targets: TargetRow[]) =>
+    request<{ targets: TargetRow[] }>("PUT", `/api/targets/${dimension}`, { targets }),
   income: (scope: string) => request<IncomeReport>("GET", `/api/income?scope=${encodeURIComponent(scope)}`),
   priceOverrides: (securityId?: string) =>
     request<{ overrides: PriceOverride[] }>(
