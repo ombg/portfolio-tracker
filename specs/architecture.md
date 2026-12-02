@@ -159,6 +159,13 @@ M8 screens (D-44):
   required note for an unresolved line; an accepted line shows its note and "Remove"; an acceptance whose difference
   has changed says so and the line is unresolved again. "Accepted differences" lists every acceptance, removed ones
   included. A replaced snapshot is read-only.
+- Reconciliation, "Enter a snapshot": account, as-of date (not after today), note, and lines (Cash with currency and
+  amount, or Security from the ledger with its quantity; add and remove); saving opens the new snapshot.
+- Imports: an opening-positions CSV is tagged "opening positions"; its preview says the rows are written as
+  transfers in and replace the accounts' earlier opening positions; after commit: "n opening positions written to
+  the ledger; m earlier ones replaced (kept as voided rows)".
+- Accounts: under an account's name, its history issues (D-24): "history gap" (first transaction, days after the
+  opening date, what to import) and "negative holding" (security, the day it went below zero, quantity now).
 
 ### Allocation API (FR-11, D-42)
 - `GET /api/allocation?scope=` -> `{scope, as_of, currency, accounts[], securities[], total (null when nothing has a
@@ -362,6 +369,18 @@ only in the log); without `SERVICE_TOKEN` configured, uploads and corrections an
   (blank, over 500), `security_id` (neither or both given, no such line, the line matches), `snapshot` (replaced).
 - `DELETE /api/reconciliation/acceptances/{id}` -> 204 (superseded, NFR-3); 404 for a missing, removed or another
   user's acceptance.
+- `POST /api/snapshots` `{account_id, as_of, note?, lines: [{security_id, quantity} | {currency, cash}]}` -> 201
+  with the snapshot as `GET .../snapshots/{id}` gives it (source `manual`); it supersedes the active snapshot of the
+  account and day. 422 `validation_failed` with `field`: `account_id` (not the caller's), `as_of` (not a date, after
+  today in America/Toronto), `note` (over 500), `lines` (none, over 500), `lines[i]` (neither or both kinds, a
+  quantity not above 0, a security not in the caller's ledger, an unknown currency, the same security or currency
+  twice). A security line takes the security's trading currency.
+- `GET /api/quality` -> `{issues: [{kind (history_gap_start, negative_holding), account {id, name}, security {id,
+  name, symbol} | null, opened_on, first_transaction, days, since, quantity}]}` for the caller's accounts that are
+  not archived (D-24).
+- An opening-positions CSV goes through the Import API as a batch of kind `opening`; its commit writes TRANSFER_IN
+  rows with origin `opening_balance`, voids the accounts' earlier opening rows and reports `replaced` (also in the
+  batch counts).
 
 ### importer internal API
 Every `/internal/*` call except health needs `X-Service-Token` (compared in constant time) and, for user data,

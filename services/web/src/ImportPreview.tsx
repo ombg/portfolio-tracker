@@ -148,6 +148,7 @@ export function ImportPreview({ id }: { id: string }) {
   const toWrite = (d.counts.ok ?? 0) + (d.counts.warning ?? 0);
   const warnings = d.counts.warning ?? 0;
   const snapshot = d.kind === "snapshot"; // a broker holdings file: lines for reconciliation, not ledger rows (D-44)
+  const opening = d.kind === "opening"; // opening positions: they replace the accounts' earlier ones (D-24)
   const busy = edit.isPending || reparse.isPending || commit.isPending || discard.isPending;
   const actionError = edit.error ?? reparse.error ?? discard.error ?? commit.error;
 
@@ -160,6 +161,7 @@ export function ImportPreview({ id }: { id: string }) {
         <h1>{d.file.name}</h1>
         <span className={`tag import-${d.status}`}>{IMPORT_STATUS_LABELS[d.status]}</span>
         {snapshot && <span className="tag">holdings snapshot</span>}
+        {opening && <span className="tag">opening positions</span>}
       </div>
       <p className="status">
         {d.broker.name} · uploaded {formatTime(d.created_at)} · parser {d.parser} v{d.parser_version}
@@ -186,7 +188,13 @@ export function ImportPreview({ id }: { id: string }) {
           <a href={href({ page: "reconciliation" })}>Compare on Reconciliation</a>
         </p>
       )}
-      {d.status === "committed" && !snapshot && (
+      {d.status === "committed" && opening && (
+        <p className="notice" role="status">
+          Committed: {result?.inserted ?? d.counts.inserted ?? 0} opening positions written to the ledger;{" "}
+          {result?.replaced ?? d.counts.replaced ?? 0} earlier ones replaced (kept as voided rows).
+        </p>
+      )}
+      {d.status === "committed" && !snapshot && !opening && (
         <p className="notice" role="status">
           {result
             ? `Committed: ${result.inserted} added to the ledger, ${result.duplicate} already there (duplicates), ${result.linked_transfers} internal transfers linked.`
@@ -201,6 +209,8 @@ export function ImportPreview({ id }: { id: string }) {
               ? `${errors} ${errors === 1 ? "row needs" : "rows need"} a fix or must be excluded before this import can be committed.`
               : snapshot && toWrite > 0
                 ? `${toWrite} lines will be saved as a broker snapshot for reconciliation${warnings ? `, ${warnings} of them with warnings` : ""}. Nothing is written to the ledger.`
+                : opening && toWrite > 0
+                  ? `${toWrite} opening positions will be written to the ledger as transfers in${warnings ? `, ${warnings} of them with warnings` : ""}. They replace earlier opening positions of the same accounts, which are kept as voided rows.`
                 : toWrite > 0
                 ? `${toWrite} rows will be written to the ledger${warnings ? `, ${warnings} of them with warnings` : ""}. Rows already in the ledger are reported as duplicates and not added again.`
                 : "No row would reach the ledger."}

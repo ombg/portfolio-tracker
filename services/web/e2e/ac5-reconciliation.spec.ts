@@ -11,6 +11,7 @@ test.describe.configure({ mode: "serial" });
 const DIR = "../../../testdata/questrade/synthetic_reconciliation/";
 const ACTIVITIES = fileURLToPath(new URL(DIR + "activities.csv", import.meta.url));
 const SUMMARY = fileURLToPath(new URL(DIR + "InvestmentSummary_20251127.xlsx", import.meta.url));
+const OPENING = fileURLToPath(new URL(DIR + "opening-positions.csv", import.meta.url));
 
 let user = { email: "", password: "" };
 test.beforeEach(({}, testInfo) => {
@@ -49,7 +50,7 @@ test("setup: the account and its activity history", async ({ page }) => {
   await signIn(page, user, "/#/accounts");
   await expect(page.getByRole("heading", { name: "Accounts" })).toBeVisible();
   const res = await page.request.post("/api/accounts", {
-    data: { broker: "questrade", name: "E2E I TFSA", type: "TFSA", external_number: "96000001" },
+    data: { broker: "questrade", name: "E2E I TFSA", type: "TFSA", external_number: "96000001", opened_on: "2024-11-01" },
   });
   expect(res.status()).toBe(201);
   await upload(page, ACTIVITIES);
@@ -130,11 +131,63 @@ test("AC-5: the planted difference stays visible until accepted with a note", as
   await expect(table(page, "Accepted differences").locator("tbody tr").first()).toContainText("removed");
 });
 
+test("D-24: a history gap is flagged and closed by opening positions; a snapshot typed in from a statement", async ({
+  page,
+}) => {
+  await signIn(page, user, "/#/accounts");
+  const account = table(page, "Accounts").locator("tbody tr").filter({ hasText: "E2E I TFSA" });
+  await expect(account).toContainText(
+    "history gap The first transaction (2025-01-02) is 62 days after the account opened (2024-11-01)",
+  );
+
+  await upload(page, OPENING);
+  await expect(page.getByText("opening positions", { exact: true })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "opening positions will be written" })).toContainText(
+    "1 opening positions will be written to the ledger as transfers in.",
+  );
+  await commit(page);
+  await expect(page.getByRole("status").filter({ hasText: "Committed:" })).toContainText(
+    "Committed: 1 opening positions written to the ledger; 0 earlier ones replaced (kept as voided rows).",
+  );
+  await nav(page, "Accounts");
+  await expect(table(page, "Accounts").locator("tbody tr").filter({ hasText: "E2E I TFSA" })).not.toContainText(
+    "history gap",
+  );
+
+  // The statement of 2025-11-27, typed in: every line matches the ledger (cash 2,500 + 5 opening).
+  await nav(page, "Reconciliation");
+  await page.getByRole("button", { name: "Enter a snapshot" }).click();
+  const form = page.getByRole("form", { name: "Enter a snapshot" });
+  await form.getByLabel("Account").selectOption({ label: "E2E I TFSA" });
+  await form.getByLabel("As of").fill("2025-11-27");
+  await form.getByLabel("Note").fill("November statement");
+  await form.getByLabel("Amount of line 1").fill("2505");
+  for (const [i, label, qty] of [
+    [2, "QZRC · SYNTHETIC RECONCILED ETF", "100"],
+    [3, "QZRB · SYNTHETIC RECORD BANK", "50"],
+  ] as const) {
+    await form.getByRole("button", { name: "Add line" }).click();
+    await form.getByLabel(`Security of line ${i}`).selectOption({ label });
+    await form.getByLabel(`Amount of line ${i}`).fill(qty);
+  }
+  await form.getByRole("button", { name: "Save snapshot" }).click();
+  await expect(page.getByRole("heading", { name: "E2E I TFSA · 2025-11-27" })).toBeVisible();
+  await expect(page.getByRole("status", { name: "Result" })).toHaveText("Reconciled: every line matches.");
+  await expect(page.getByText("Entered by you")).toBeVisible();
+
+  await nav(page, "Reconciliation");
+  const rows = table(page, "Snapshots").locator("tbody tr");
+  await expect(rows).toHaveCount(2);
+  await expect(rows.nth(0)).toContainText("Entered by you");
+  await expect(rows.nth(0)).toContainText("Reconciled");
+  await expect(rows.nth(1)).toContainText("replaced");
+});
+
 test("FR-1: another user sees none of this", async ({ page }, testInfo) => {
   await signIn(page);
   await expect(page.getByRole("heading", { name: "Reconciliation" })).toBeVisible();
   const ids = (await (await page.request.get("/api/reconciliation")).json()).snapshots.map((s: { id: string }) => s.id);
-  expect(ids).toHaveLength(1);
+  expect(ids).toHaveLength(2);
   await page.context().clearCookies();
 
   const other = { email: `e2e-b-${testInfo.project.name}@example.test`, password: process.env.E2E_PASSWORD_B ?? "" };

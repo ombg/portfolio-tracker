@@ -564,9 +564,18 @@ Proposed 2026-12-02 for M8 (issues #42-#47), for Oliver's review (Q-26).
 - **Accepting a difference** stores the note with the delta it was accepted at. It holds only while the delta is
   the same: importing the missing history or a correction changes the delta, and the line is unresolved again
   rather than silently "reconciled" (NFR-4). Removing an acceptance supersedes it.
+- **Opening positions** (D-24) are a third kind of upload, `opening`, recognised by the CSV's header: the rows commit
+  as TRANSFER_IN with origin `opening_balance` (a position at quantity x price, or without a price at the day's
+  market value, labelled estimated, D-31; cash at its amount), and a later file for the same account voids the
+  earlier opening rows instead of being matched as duplicates. No form for typing them in: the CSV is enough.
+- **Manual snapshots** (`POST /api/snapshots`) are typed in from a statement: securities from the user's ledger with
+  their quantity, cash per currency; they supersede like imported ones.
+- **History checks** (`history_gap_start`, `negative_holding`) are computed on request from the replayed ledger and
+  shown on the Accounts page; nothing is stored, so nothing can go stale.
 
 ## Open questions
 
 - **Q-26** Confirm D-44 (reconciliation in M8): snapshot files through the import flow, one staged row per line,
   the parse check against the broker's totals, a newer snapshot of the same account and day superseding the
-  older one, and an accepted difference holding only for the delta it was accepted at.
+  older one, an accepted difference holding only for the delta it was accepted at, opening positions as a CSV upload
+  that replaces an account's earlier ones, and history checks computed on request.

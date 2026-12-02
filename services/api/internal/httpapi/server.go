@@ -19,6 +19,7 @@ import (
 	"github.com/ombg/portfolio-tracker/services/api/internal/marketdata"
 	"github.com/ombg/portfolio-tracker/services/api/internal/overrides"
 	"github.com/ombg/portfolio-tracker/services/api/internal/performance"
+	"github.com/ombg/portfolio-tracker/services/api/internal/quality"
 	"github.com/ombg/portfolio-tracker/services/api/internal/reconcile"
 )
 
@@ -37,6 +38,7 @@ type Deps struct {
 	Overrides    *overrides.Store
 	Performance  *performance.Store
 	Reconcile    *reconcile.Store
+	Now          func() time.Time   // the clock (API_NOW in e2e); nil is time.Now
 	MarketData   *marketdata.Client // nil: no backfill request after a commit
 	Importer     *importer.Client   // nil: uploads and corrections answer 503
 	CookieSecure bool               // false only for plain-HTTP development outside localhost
@@ -84,7 +86,8 @@ func NewRouter(d Deps) http.Handler {
 				(&performanceHandlers{store: d.Performance}).routes(r)
 			}
 			if d.Reconcile != nil {
-				(&reconcileHandlers{store: d.Reconcile}).routes(r)
+				(&reconcileHandlers{store: d.Reconcile, quality: &quality.Store{Pool: d.Reconcile.Pool, Now: d.Now},
+					now: d.Now}).routes(r)
 			}
 		})
 	}

@@ -3,6 +3,7 @@ package httpapi
 import (
 	"encoding/json"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -186,4 +187,113 @@ func TestSnapshotReconciliation(t *testing.T) {
 		t.Errorf("after removal %+v", d.Acceptances)
 	}
 	wantStatus(t, h.do(http.MethodGet, "/api/reconciliation", "", nil), http.StatusUnauthorized, "")
+}
+
+// Manual snapshots, opening positions and the history checks (#43, D-24, D-31, D-44).
+func TestManualSnapshotOpeningAndQuality(t *testing.T) {
+	h := newHoldingsHarness(t)
+	h.seedPortfolio() // TFSA's first transaction 2025-01-02
+
+	// The TFSA opened 2024-10-01: its export starts 93 days later. A sale without a buy in the margin account.
+	h.exec("UPDATE core.accounts SET opened_on = '2024-10-01' WHERE id = $1", tfsa)
+	secN := uuid.MustParse("31000000-0000-0000-0000-000000000043") // only this test uses it (the master is global)
+	h.security(secN, "SYNTHETIC NEGATIVE CO", "QZNG", "")
+	h.tx(h.userA, nonr, "SELL", "2025-03-01", &secN, "-4", "10", "40")
+	type issues struct {
+		Issues []struct {
+			Kind             string `json:"kind"`
+			Account          struct{ Name string }
+			Security         *struct{ Symbol *string }
+			FirstTransaction *string `json:"first_transaction"`
+			Days             int     `json:"days"`
+			Since            *string `json:"since"`
+			Quantity         *string `json:"quantity"`
+		} `json:"issues"`
+	}
+	q := decodeJSON[issues](t, h.do(http.MethodGet, "/api/quality", "", h.a))
+	if len(q.Issues) != 2 {
+		t.Fatalf("issues %+v", q.Issues)
+	}
+	byKind := map[string]int{}
+	for i, is := range q.Issues {
+		byKind[is.Kind] = i
+	}
+	gap, neg := q.Issues[byKind["history_gap_start"]], q.Issues[byKind["negative_holding"]]
+	if gap.Account.Name != "Synthetic TFSA" || gap.Days != 93 || *gap.FirstTransaction != "2025-01-02" {
+		t.Errorf("gap %+v", gap)
+	}
+	if neg.Account.Name != "Synthetic Cash" || *neg.Security.Symbol != "QZNG" || *neg.Since != "2025-03-01" || !decEq(*neg.Quantity, "-4") {
+		t.Errorf("negative %+v", neg)
+	}
+
+	// Opening positions for the TFSA on its opening day: the gap closes. Re-importing replaces the first file.
+	open := func(rows []stagedRow) uuid.UUID {
+		id := h.stage(rows)
+		h.exec("UPDATE imports.import_batches SET kind = 'opening' WHERE id = $1", id)
+		return id
+	}
+	pos := norm(map[string]any{"account_id": tfsa, "type": "TRANSFER_IN", "trade_date": "2024-10-01",
+		"security": listed("QZGR", "TSX"), "quantity": "5", "price": "18", "gross_amount": "90", "net_amount": "0",
+		"currency": "CAD", "natural_key": strings.Repeat("a", 64)})
+	cash := norm(map[string]any{"account_id": tfsa, "type": "TRANSFER_IN", "trade_date": "2024-10-01",
+		"net_amount": "50", "currency": "CAD", "natural_key": strings.Repeat("b", 64)})
+	first := open([]stagedRow{row(1, "ok", pos), row(2, "ok", cash)})
+	if r := h.commit(first); r.Result.Inserted != 2 || r.Result.Replaced != 0 {
+		t.Fatalf("first opening commit %+v", r.Result)
+	}
+	if n := h.scalar("SELECT count(*) FROM core.transactions WHERE import_batch_id = $1 AND origin = 'opening_balance'", first); n != int64(2) {
+		t.Errorf("%v opening rows", n)
+	}
+	q = decodeJSON[issues](t, h.do(http.MethodGet, "/api/quality", "", h.a))
+	if len(q.Issues) != 1 || q.Issues[0].Kind != "negative_holding" {
+		t.Errorf("after opening positions %+v", q.Issues)
+	}
+	second := open([]stagedRow{row(1, "ok", cash)}) // the same cash, without the position
+	if r := h.commit(second); r.Result.Inserted != 1 || r.Result.Replaced != 2 {
+		t.Fatalf("second opening commit %+v", r.Result)
+	}
+	if n := h.scalar(`SELECT count(*) FROM core.v_ledger WHERE origin = 'opening_balance'`); n != int64(1) {
+		t.Errorf("%v opening rows in the ledger after the replacement, want 1", n)
+	}
+	if n := h.scalar(`SELECT count(*) FROM core.transactions WHERE origin = 'opening_balance'`); n != int64(3) {
+		t.Errorf("%v stored opening rows, want 3 (voided rows stay, D-7)", n)
+	}
+
+	// A manual snapshot of the TFSA (QZGR 10 and 300 CAD as on 2025-02-01; the opening cash adds 50 to the ledger).
+	body := `{"account_id": "` + tfsa.String() + `", "as_of": "2025-02-01", "note": "statement of February",
+		"lines": [{"security_id": "` + secS1.String() + `", "quantity": "10"}, {"currency": "cad", "cash": "300"}]}`
+	rec := h.do(http.MethodPost, "/api/snapshots", body, h.a)
+	wantStatus(t, rec, http.StatusCreated, "")
+	d := decodeJSON[reconcile.Detail](t, rec)
+	if d.Source != "manual" || d.Note == nil || *d.Note != "statement of February" || len(d.Lines) != 3 {
+		t.Fatalf("manual snapshot %+v", d)
+	}
+	if l := lineBy(t, d, "QZGR"); l.Status != reconcile.Matched {
+		t.Errorf("QZGR %+v", l)
+	}
+	if l := lineBy(t, d, "cash:CAD"); l.Status != reconcile.CashDifference || !decEq(l.Delta, "50") {
+		t.Errorf("cash %+v", l)
+	}
+
+	b := h.secondUser()
+	for _, c := range []struct {
+		body, field string
+		who         *http.Cookie
+	}{
+		{`{"account_id": "` + tfsa.String() + `", "as_of": "2025-02-01", "lines": []}`, "lines", h.a},
+		{`{"account_id": "` + tfsa.String() + `", "as_of": "2099-01-01", "lines": [{"currency": "CAD", "cash": "1"}]}`, "as_of", h.a},
+		{`{"account_id": "` + tfsa.String() + `", "as_of": "2025-02-01", "lines": [{"currency": "XXX", "cash": "1"}]}`, "lines[0]", h.a},
+		{`{"account_id": "` + tfsa.String() + `", "as_of": "2025-02-01", "lines": [{"security_id": "` + secB.String() + `", "quantity": "1"}]}`, "lines[0]", h.a},
+		{`{"account_id": "` + tfsa.String() + `", "as_of": "2025-02-01", "lines": [{"currency": "CAD", "cash": "1"}, {"currency": "CAD", "cash": "2"}]}`, "lines[1]", h.a},
+		{`{"account_id": "` + tfsa.String() + `", "as_of": "2025-02-01", "lines": [{"currency": "CAD", "cash": "1"}]}`, "account_id", b},
+	} {
+		rec := h.do(http.MethodPost, "/api/snapshots", c.body, c.who)
+		wantStatus(t, rec, http.StatusUnprocessableEntity, "")
+		if got := decodeJSON[map[string]string](t, rec); got["field"] != c.field {
+			t.Errorf("%s: %v, want %s", c.body, got, c.field)
+		}
+	}
+	if q := decodeJSON[issues](t, h.do(http.MethodGet, "/api/quality", "", b)); len(q.Issues) != 0 {
+		t.Errorf("leaks to user B: %+v", q.Issues)
+	}
 }

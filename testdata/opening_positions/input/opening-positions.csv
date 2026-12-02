@@ -1,0 +1,9 @@
+account_number,date,kind,symbol,exchange,quantity,price,amount,currency,note
+90000001,2021-01-15,position,QZOP,TSX,100,20.00,,CAD,bought before history starts
+90000001,2021-01-15,position,ZZOP,US,5,,,USD,cost unknown: estimated (D-31)
+90000001,2021-01-15,cash,,,,,12.34,CAD,cash left before history starts
+90000009,2021-01-15,position,QZOP,TSX,1,20.00,,CAD,an untracked account
+90000001,2021-01-15,position,QZOP,XXX,1,20.00,,CAD,unknown exchange
+90000001,2021/01/15,cash,,,,,1.00,CAD,bad date
+
+90000001,2021-01-15,swap,,,,,1.00,CAD,unknown kind
