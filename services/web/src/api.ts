@@ -410,6 +410,36 @@ export interface ClassificationOverride {
   superseded_at: string | null;
 }
 
+// Bulk classification by hand (D-43, Q-25): every security of the ledger with its classification; a CSV file is read
+// back as changes to review, then saved with the editor's changes as one batch.
+export interface SecurityClassification {
+  security: HeldSecurity;
+  classification: Classification;
+}
+/** One cell: a value sets the user's override, null removes it (the provider's or the default value returns). */
+export interface ClassificationChange {
+  security_id: string;
+  field: ClassField;
+  value: string | null;
+}
+export interface ClassificationCSVResult {
+  changes: (ClassificationChange & { line: number; from: string | null })[];
+  errors: { line: number; column?: string; message: string }[];
+  ignored_columns: string[];
+  rows: number;
+}
+export interface ClassificationBatchResult {
+  created: number;
+  removed: number;
+  unchanged: number;
+}
+/** The 422 of a rejected batch: what is wrong with each change, by its index; nothing was saved. */
+export interface BatchItemError {
+  index: number;
+  field: string;
+  message: string;
+}
+
 // Diversification (FR-11, AC-10, AC-11, D-42): current market value in CAD per bucket of each dimension.
 export const ALLOCATION_DIMENSIONS = [
   "sector", "industry", "asset_class", "market_cap_group", "country", "region", "currency", "broker", "account_type",
@@ -720,6 +750,11 @@ export const api = {
   createClassificationOverride: (input: { security_id: string; field: ClassField; value: string; reason: string }) =>
     request<ClassificationOverride>("POST", "/api/overrides/classification", input),
   removeClassificationOverride: (id: string) => request<void>("DELETE", `/api/overrides/classification/${id}`),
+  classifications: () =>
+    request<{ securities: SecurityClassification[] }>("GET", "/api/classifications").then((r) => r.securities),
+  readClassificationsCSV: (csv: string) => request<ClassificationCSVResult>("POST", "/api/classifications/csv", { csv }),
+  applyClassifications: (reason: string, changes: ClassificationChange[]) =>
+    request<ClassificationBatchResult>("POST", "/api/overrides/classification/batch", { reason, changes }),
 };
 
 export const TYPE_LABELS: Record<AccountType, string> = {

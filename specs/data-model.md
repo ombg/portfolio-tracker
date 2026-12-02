@@ -108,7 +108,8 @@ Global facts about listings: no `user_id`, no RLS. pt_market writes them; pt_app
 Functions (`SECURITY DEFINER`, executable by pt_market only): `market.universe()` -> security_id, symbol, exchange,
 trading_currency, first_trade_date, held (GICs excluded); `market.fx_start()` -> currency, first_date. Neither
 returns a user id, account or quantity.
-No provider fills sector, industry, country or market cap yet (D-42): a classification is derived per user in
-portfolio-api (`internal/classify`) from the security's type and listing, the defaults and the user's overrides.
+No provider fills sector, industry, country or market cap (D-42, D-43): a classification is derived per user in
+portfolio-api (`internal/classify`) from the security's type and listing, the defaults and the user's overrides
+(entered one by one, in the bulk editor or from a CSV file, D-43).
 `market.classify_security(id, type)` (`SECURITY DEFINER`, pt_market) sets the type of a security that is still NULL
 from the chart API's `instrumentType` and changes nothing else.

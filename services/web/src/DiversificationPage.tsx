@@ -372,6 +372,7 @@ export function DiversificationPage() {
         <h1>Diversification</h1>
         <span className="spacer" />
         {r && <span className="sub">CAD market value, as of {r.as_of}</span>}
+        <a href={href({ page: "classifications" })}>Edit classifications</a>
         <label className="inline">
           Scope{" "}
           <select value={scope} onChange={(e) => setScope(e.target.value)}>

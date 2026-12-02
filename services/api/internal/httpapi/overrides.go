@@ -23,6 +23,7 @@ func (h *overrideHandlers) routes(r chi.Router) {
 	r.Delete("/api/overrides/fx/{id}", h.removeFX)
 	r.Get("/api/overrides/classification", h.listClassifications)
 	r.Post("/api/overrides/classification", h.createClassification)
+	r.Post("/api/overrides/classification/batch", h.applyClassifications)
 	r.Delete("/api/overrides/classification/{id}", h.removeClassification)
 }
 
@@ -126,6 +127,26 @@ func (h *overrideHandlers) createClassification(w http.ResponseWriter, r *http.R
 		return
 	}
 	writeJSON(w, http.StatusCreated, o)
+}
+
+// applyClassifications saves the bulk editor's or a CSV file's changes together (D-43): all or none.
+func (h *overrideHandlers) applyClassifications(w http.ResponseWriter, r *http.Request) {
+	userID, _ := UserID(r.Context())
+	var in overrides.ClassificationBatch
+	if !decodeBody(w, r, &in) {
+		return
+	}
+	out, err := h.store.ApplyClassifications(r.Context(), userID, in)
+	var be *overrides.BatchError
+	if errors.As(err, &be) {
+		writeJSON(w, http.StatusUnprocessableEntity, map[string]any{"error": "validation_failed", "field": "changes",
+			"message": "some changes are not valid; nothing was saved", "items": be.Items})
+		return
+	} else if err != nil {
+		writeOverrideError(w, "apply classification overrides", err)
+		return
+	}
+	writeJSON(w, http.StatusOK, out)
 }
 
 func (h *overrideHandlers) removeClassification(w http.ResponseWriter, r *http.Request) {

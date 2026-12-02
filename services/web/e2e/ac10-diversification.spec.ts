@@ -221,6 +221,54 @@ test("AC-10: targets and drift, flagged when they do not add up to 100%", async 
   await expect(table(page, "Allocation by sector").locator("tbody tr").first()).toContainText("+920.00");
 });
 
+test("D-43: classifications by hand in the bulk editor and from a CSV file", async ({ page }) => {
+  await signIn(page);
+  await expect(page.getByRole("heading", { name: "Diversification", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Edit classifications" }).click();
+  await expect(page.getByRole("heading", { name: "Classifications" })).toBeVisible();
+  const grid = table(page, "Classifications");
+  await expect(grid.getByRole("rowheader")).toHaveText([/^QZBN/, /^QZDV/, /^QZDX/, /^ZZDV/]);
+  await expect(grid.getByLabel("Sector of QZBN")).toHaveValue("Financials"); // the AC-13 override
+  await expect(grid.getByLabel("Country of ZZDV")).toHaveValue("US"); // the listing's default
+
+  // Two cells of the US stock, saved together under one reason.
+  await grid.getByLabel("Sector of ZZDV").selectOption({ label: "Information Technology" });
+  await grid.getByLabel("Industry of ZZDV").fill("Software");
+  await expect(grid.getByLabel("Sector of ZZDV")).toHaveClass(/edited/);
+  const form = page.getByRole("form", { name: "Edit classifications" });
+  await form.getByLabel("Reason (applies to every change)").fill("Annual report");
+  await form.getByRole("button", { name: "Save 2 changes" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved:" })).toHaveText("Saved: 2 set, 0 removed.");
+  await expect(grid.getByLabel("Sector of ZZDV")).toHaveClass(/basis-override/);
+
+  // The export holds the saved values, one row per security.
+  const exported = await (await page.request.get("/api/classifications/csv")).text();
+  expect(exported.trim().split("\n")).toHaveLength(5);
+  expect(exported).toContain(",ZZDV,");
+  expect(exported).toContain(",stock,Information Technology,Software,Equity,US,United States,");
+
+  // A file edited in a spreadsheet: the bank's sector emptied (its override goes), an unknown symbol, a note column.
+  await page.getByLabel("Import CSV").setInputFiles({
+    name: "classifications.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from("symbol,sector,notes\nQZBN,,check later\nQZZZ,Energy,\n"),
+  });
+  const summary = page.getByRole("status").filter({ hasText: "Read 2 rows" });
+  await expect(summary).toContainText("1 change loaded into the table for review. 1 problem: those lines were skipped.");
+  await expect(summary).toContainText("Line 3, symbol: QZZZ is not a symbol in your ledger");
+  await expect(summary).toContainText("Ignored columns: notes");
+  await expect(grid.getByLabel("Sector of QZBN")).toHaveClass(/edited/);
+  await form.getByLabel("Reason (applies to every change)").fill("Not sure yet");
+  await form.getByRole("button", { name: "Save 1 change" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved:" })).toHaveText("Saved: 0 set, 1 removed.");
+
+  // ZZDV moves to Information Technology; the bank is unclassified again.
+  await nav(page, "Diversification");
+  const sector = table(page, "Allocation by sector");
+  await expect(sector.locator("tbody tr").filter({ hasText: "Information Technology" })).toContainText("2,100.00");
+  await expect(sector.locator("tbody tr").filter({ hasText: "Unclassified" })).toContainText("2,000.00");
+});
+
 test("FR-1: another user sees none of this", async ({ page }, testInfo) => {
   await signIn(page);
   await expect(page.getByRole("heading", { name: "Diversification", exact: true })).toBeVisible();

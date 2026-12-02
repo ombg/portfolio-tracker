@@ -469,6 +469,7 @@ Proposed 2026-12-01 for M7 (issues #38-#41), for Oliver's review (Q-25).
 - **No metadata provider yet.** Yahoo's quoteSummary (sector, industry, country, market cap) needs a browser session
   token, and it refused the generic client (D-39: the client stays generic, never a browser). M7 therefore classifies
   from what is known without it, and from the user's overrides; a provider can fill the same fields later (Q-25).
+  Q-25 (1) answered: the user enters them, many at once in the bulk editor or a CSV file (D-43).
 - **Security type.** The chart API already sends `instrumentType` with every history request: EQUITY -> `stock`,
   ETF -> `etf`, MUTUALFUND -> `fund`. market-data sets it on a security whose type is still NULL (D-37) through
   `market.classify_security(id, type)`, which changes nothing else; a REIT stays `stock` until the user says so.
@@ -515,8 +516,40 @@ Proposed 2026-12-01 for M7 (issues #38-#41), for Oliver's review (Q-25).
   target % (0 when not set), variance (pp) = actual - target, variance ($) = value - target x total. Targets that do
   not sum to 100% are shown and flagged `targets_not_100`, not rescaled.
 
+### D-43 Classification by hand: bulk editor and CSV
+Proposed 2026-12-01 for M7, from Oliver's answer to Q-25 (1).
+- **No metadata provider.** Sector, industry, country and market cap are entered by the user. Checked: EODHD
+  (installed plugin, free key) answers 403 for fundamentals on the free plan (prices and FX work, 20 calls a day);
+  Yahoo's quoteSummary needs a browser session (D-42). Finnhub, FMP and Alpha Vantage were not evaluated: with at
+  most about 50 securities per user, typing three fields per stock is less work than another API key and cache. A
+  provider can still fill the same fields later, below the user's overrides (basis `provider`).
+- **Bulk editor** (route `#/classifications`, linked from Diversification as "Edit classifications"): every security
+  of the user's ledger (held now or before) in one table, a column per field (type, sector, industry, asset class,
+  country, region, market-cap group). Overrides bold, unclassified fields flagged, edited cells marked. A changed
+  cell becomes the user's override; an emptied overridden cell removes it (the default returns); a value equal to
+  what applies is no change. One reason for the whole save. A GIC's type stays locked (D-26).
+- **Batch save** (`POST /api/overrides/classification/batch`): all or nothing in one transaction; each set value
+  supersedes the active override of its field exactly as a single override does (NFR-3); a value equal to the active
+  override, or a removal with none, is unchanged. One invalid change rejects the batch with every problem by index.
+- **CSV** (`GET /api/classifications/csv`, `POST /api/classifications/csv`): the export has `security_id, symbol,
+  exchange, name` and one column per field with the value that applies now (empty when unclassified). Reading an
+  edited file saves nothing: it returns the changes to review (loaded into the editor's cells) and the problems by
+  line. A row is found by `security_id`, else by a symbol that is unique among the user's securities; a field column
+  left out changes nothing; other columns are ignored and listed; a line with any invalid cell yields no change; a
+  quoting error rejects the whole file. Cells starting with `= + - @` are exported with a leading `'` (CSV injection)
+  and read back without it. The file goes through JSON (D-33), at most 64 KB.
+- RLS as everywhere (D-1): another user's security is "not a security in your ledger", in the batch and in a file.
+
 ## Open questions
 
 - **Q-25** Confirm D-42 (diversification in M7). In particular: (1) a provider for sector, industry, country and
   market cap (Yahoo quoteSummary needs a browser session; until one is chosen these come from overrides and the
   defaults); (2) cash counted in the allocation, margin left out; (3) targets per user, applied to every scope.
+  - (1) Provider - can you consider any of these 3 providers ? All have a free-tier limit, so better to cache those values if it's not a one-time request.
+    - https://finnhub.io/docs/api
+    - https://site.financialmodelingprep.com/developer/docs
+    - https://www.alphavantage.co/
+    - Answered 2026-12-01 (Oliver): at most about 50 securities, so they are classified by hand instead: bulk editor
+      and CSV export/import (D-43). EODHD was checked first: fundamentals need a paid plan.
+  - (2) yes, sounds good.
+  - (3) yes, sounds good.

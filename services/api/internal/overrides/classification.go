@@ -3,6 +3,9 @@ package overrides
 import (
 	"context"
 	"errors"
+	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -103,4 +106,152 @@ func (s *Store) RemoveClassification(ctx context.Context, userID, id uuid.UUID) 
 		}
 		return err
 	})
+}
+
+// ClassificationChange is one cell of the bulk editor or a CSV file (D-43): Value sets the user's override of that
+// field, nil removes the active one so the provider's or the default value returns.
+type ClassificationChange struct {
+	SecurityID uuid.UUID `json:"security_id"`
+	Field      string    `json:"field"`
+	Value      *string   `json:"value"`
+}
+
+// ClassificationBatch is POST /api/overrides/classification/batch: changes saved together under one reason.
+type ClassificationBatch struct {
+	Reason  string                 `json:"reason"`
+	Changes []ClassificationChange `json:"changes"`
+}
+
+// BatchResult counts what a batch did; a value equal to the active override, or a removal with none, is unchanged.
+type BatchResult struct {
+	Created   int `json:"created"`
+	Removed   int `json:"removed"`
+	Unchanged int `json:"unchanged"`
+}
+
+// ItemError is what is wrong with one change of a batch, by its index.
+type ItemError struct {
+	Index   int    `json:"index"`
+	Field   string `json:"field"`
+	Message string `json:"message"`
+}
+
+// BatchError rejects a whole batch: nothing is saved unless every change is valid.
+type BatchError struct{ Items []ItemError }
+
+func (e *BatchError) Error() string { return fmt.Sprintf("%d invalid changes", len(e.Items)) }
+
+const maxBatch = 2000
+
+// ApplyClassifications saves a batch of classification changes in one transaction (all or nothing). Each set value
+// supersedes the active override of its field like CreateClassification; the rows stay (NFR-3).
+func (s *Store) ApplyClassifications(ctx context.Context, userID uuid.UUID, in ClassificationBatch) (*BatchResult, error) {
+	why, err := reason(in.Reason)
+	if err != nil {
+		return nil, err
+	}
+	switch {
+	case len(in.Changes) == 0:
+		return nil, invalid("changes", "no changes")
+	case len(in.Changes) > maxBatch:
+		return nil, invalid("changes", fmt.Sprintf("at most %d changes at once", maxBatch))
+	}
+	type cell struct {
+		sec   uuid.UUID
+		field string
+	}
+	values := make([]*string, len(in.Changes))
+	var items []ItemError
+	seen := map[cell]int{}
+	for i, c := range in.Changes {
+		k := cell{c.SecurityID, c.Field}
+		if j, dup := seen[k]; dup {
+			items = append(items, ItemError{i, "field", fmt.Sprintf("the same security and field as change %d", j)})
+			continue
+		}
+		seen[k] = i
+		if c.Value == nil {
+			if !slices.Contains(classify.Fields, c.Field) {
+				items = append(items, ItemError{i, "field", "must be one of: " + strings.Join(classify.Fields, ", ")})
+			}
+			continue
+		}
+		v, err := classify.Normalize(c.Field, *c.Value)
+		var ve *classify.ValidationError
+		if errors.As(err, &ve) {
+			items = append(items, ItemError{i, ve.Field, ve.Message})
+			continue
+		} else if err != nil {
+			return nil, err
+		}
+		values[i] = &v
+	}
+	out := &BatchResult{}
+	err = db.WithUser(ctx, s.Pool, userID, func(tx pgx.Tx) error {
+		q := dbq.New(tx)
+		active := map[cell]dbq.ActiveSecurityOverridesRow{}
+		rows, err := q.ActiveSecurityOverrides(ctx)
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			active[cell{r.SecurityID, r.Field}] = r
+		}
+		types := map[uuid.UUID]*string{}
+		for i, c := range in.Changes {
+			if _, ok := types[c.SecurityID]; ok {
+				continue
+			}
+			sec, err := q.SecurityInLedger(ctx, c.SecurityID)
+			if errors.Is(err, pgx.ErrNoRows) {
+				items = append(items, ItemError{i, "security_id", "not a security in your ledger"})
+				types[c.SecurityID] = nil
+				continue
+			} else if err != nil {
+				return err
+			}
+			t := ""
+			if sec.SecurityType != nil {
+				t = *sec.SecurityType
+			}
+			types[c.SecurityID] = &t
+		}
+		for i, c := range in.Changes {
+			if t := types[c.SecurityID]; t != nil && *t == "gic" && c.Field == classify.Type && c.Value != nil {
+				items = append(items, ItemError{i, "field", "a GIC's type cannot be changed (D-26)"})
+			}
+		}
+		if len(items) > 0 {
+			slices.SortFunc(items, func(a, b ItemError) int { return a.Index - b.Index })
+			return &BatchError{Items: items}
+		}
+		for i, c := range in.Changes {
+			cur, has := active[cell{c.SecurityID, c.Field}]
+			switch {
+			case values[i] == nil && !has, values[i] != nil && has && cur.Value == *values[i]:
+				out.Unchanged++
+				continue
+			case values[i] == nil:
+				if _, err := q.SupersedeSecurityOverride(ctx, cur.ID); err != nil {
+					return err
+				}
+				out.Removed++
+				continue
+			}
+			if err := q.SupersedeActiveSecurityOverride(ctx, dbq.SupersedeActiveSecurityOverrideParams{
+				SecurityID: c.SecurityID, Field: c.Field}); err != nil {
+				return err
+			}
+			if _, err := q.InsertSecurityOverride(ctx, dbq.InsertSecurityOverrideParams{SecurityID: c.SecurityID,
+				Field: c.Field, Value: *values[i], Reason: why}); err != nil {
+				return err
+			}
+			out.Created++
+		}
+		return nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }

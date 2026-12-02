@@ -93,7 +93,9 @@ payments with estimated pay dates, the payments table, and another user seeing n
 types from the recorded `instrumentType`, the market-value summary and concentration, sector allocation with the
 unclassified bucket flagged, region, currency and account type, the position left out without a price, a sector
 override and an exposure-region override on the security page (original kept, the region override removed again)
-moving the allocation, sector targets adding up to 90% (flagged) with variances in pp and CAD, and another user
+moving the allocation, sector targets adding up to 90% (flagged) with variances in pp and CAD, the bulk editor and a
+CSV file (D-43: two cells saved under one reason, the export, a file that removes an override with an unknown symbol
+and an extra column reported), and another user
 seeing none of it. The stack's
 portfolio-api runs on the same fixed clock (`API_NOW`). After Playwright, `scripts/e2e.sh` checks that every stored original is
 byte-identical to one of the fixture files and read-only (AC-2, D-12).

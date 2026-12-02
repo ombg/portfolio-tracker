@@ -139,6 +139,11 @@ M7 screens (D-42):
   target, variance (signed pp) and variance (CAD) columns, and a note when its targets do not add up to 100%.
   "Targets": choose sector, asset class, region or currency; rows of bucket (from the allowed list) and target %,
   add and remove, the running sum, "Save targets" (replaces that dimension's set).
+- Classifications page (route `#/classifications`, "Edit classifications" on Diversification; D-43): every security
+  of the ledger with a select (allowed list) or text cell (industry, country) per field; overrides bold, unclassified
+  flagged, edited cells marked; "Only securities with unclassified fields"; "Export CSV", "Import CSV" (the file's
+  changes are loaded into the cells, its problems listed by line, ignored columns named); one reason, "Save N
+  changes", "Discard edits". A rejected batch lists each problem by security and field.
 
 ### Allocation API (FR-11, D-42)
 - `GET /api/allocation?scope=` -> `{scope, as_of, currency, accounts[], securities[], total (null when nothing has a
@@ -180,6 +185,17 @@ M7 screens (D-42):
     `POST /api/overrides/fx` `{base, quote?, date, rate, reason}`: `base` a known currency other than CAD, `quote`
     CAD if given.
   - `DELETE .../{id}` -> 204; 404 `not_found` for a missing, already removed or another user's override.
+  - `POST /api/overrides/classification/batch` `{reason, changes: [{security_id, field, value (null removes the
+    active override)}]}` -> 200 `{created, removed, unchanged}`; all or nothing (D-43). 422 `validation_failed`
+    with `field` `reason` or `changes` (empty, over 2000), or `field: changes` with `items: [{index, field,
+    message}]` for every invalid change (unknown field, value not allowed, the same security and field twice, not
+    in the caller's ledger, a GIC's type).
+  - `GET /api/classifications` -> `{securities: [{security, classification}]}`: every security of the caller's
+    ledger, by symbol (unlisted last), then name (D-43).
+  - `GET /api/classifications/csv` -> `text/csv` attachment `classifications.csv`; `POST /api/classifications/csv`
+    `{csv}` -> `{rows, changes: [{line, security_id, field, from, value}], errors: [{line, column?, message}],
+    ignored_columns}`, saving nothing; 422 `field: csv` for a file that cannot be read (empty, no `security_id` or
+    `symbol` column, a column twice) or over 64 KB.
   - Holdings `valuation` gains `price_override` and `fx_override` (`{id, date, reason}` or null); `price_source`
     and `fx_source` are `override` then, and a ledger row's `fx_source` can be `override`.
 
