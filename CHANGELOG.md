@@ -2,23 +2,32 @@
 
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
-## Unreleased
+## ver-0.7.0 (2026-12-01)
+M7 Diversification: AC-10, AC-11 and AC-13 (classification) pass in the browser (Chromium, Firefox, WebKit).
+Allocation by sector, region, currency and the other dimensions, concentration, targets and drift, and
+classification by hand: no metadata provider (D-42, D-43).
+- Classifications by hand (#109, FR-5, D-43, Q-25): a Classifications page ("Edit classifications" on
+  Diversification) lists every security of the ledger with a cell per field; changed cells are saved together as
+  overrides under one reason, all or nothing (`POST /api/overrides/classification/batch`). A CSV export
+  (`GET /api/classifications/csv`) can be edited in a spreadsheet and read back (`POST /api/classifications/csv`)
+  into the editor for review before anything is saved; problems are listed by line. EODHD was checked as a metadata
+  provider: fundamentals need a paid plan.
 - E2E for diversification (#41, AC-10, AC-11, AC-13): `ac10-diversification.spec.ts` with an eighth synthetic user
   per browser and `testdata/questrade/synthetic_diversification` (numbers worked by hand in its README) on recorded
   securities with an `instrumentType`: allocation by sector, region, currency and account type, concentration, the
   unpriced position left out, classification overrides on the security page moving the allocation (original kept,
   one removed again), targets that do not add up to 100% with variances, and isolation between users.
-- Allocation targets and drift (#39, FR-11, AC-10, D-42 proposed): targets per user for sector, asset class, region
+- Allocation targets and drift (#39, FR-11, AC-10, D-42): targets per user for sector, asset class, region
   and currency (`GET /api/targets`, `PUT /api/targets/{dimension}`), applied to every scope. Each bucket shows its
   target, variance in percentage points and in CAD; targets that do not add up to 100% are flagged, never
   rescaled. A Targets editor on the Diversification page.
-- Diversification (#40, FR-11, AC-10, AC-11, D-42 proposed): `internal/allocation` splits the scope's current
+- Diversification (#40, FR-11, AC-10, AC-11, D-42): `internal/allocation` splits the scope's current
   market value by sector, industry, asset class, market-cap group, country, region, currency, broker, account type
   and security, with concentration (largest holding, top 10). Cash counts, margin and unpriced positions are left
   out and listed, a managed account is one line, unclassified value is its own flagged bucket.
   `GET /api/allocation?scope=` and the Diversification page (nav "Diversification") with ranked bars beside the
   figures. Golden fixture `synthetic/allocation`.
-- Security classification (#38, FR-5, AC-13, D-42 proposed): `internal/classify` derives each security's type,
+- Security classification (#38, FR-5, AC-13, D-42): `internal/classify` derives each security's type,
   sector, industry, asset class, country, region and market-cap group for the user, with its basis (override,
   provider, default) and the value without the override; unclassified fields are flagged. Market data classifies a
   security's type from the chart API's `instrumentType`. Classification overrides (`/api/overrides/classification`,
