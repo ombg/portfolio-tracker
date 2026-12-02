@@ -12,15 +12,6 @@ import (
 	"github.com/shopspring/decimal"
 )
 
-const deleteTargets = `-- name: DeleteTargets :exec
-DELETE FROM core.allocation_targets WHERE dimension = $1
-`
-
-func (q *Queries) DeleteTargets(ctx context.Context, dimension string) error {
-	_, err := q.db.Exec(ctx, deleteTargets, dimension)
-	return err
-}
-
 const insertTarget = `-- name: InsertTarget :exec
 INSERT INTO core.allocation_targets (user_id, dimension, bucket, target_pct)
 VALUES (core.current_user_id(), $1, $2, $3)
@@ -39,8 +30,9 @@ func (q *Queries) InsertTarget(ctx context.Context, arg InsertTargetParams) erro
 
 const listTargets = `-- name: ListTargets :many
 
-SELECT dimension, bucket, target_pct, updated_at
+SELECT dimension, bucket, target_pct, created_at
 FROM core.allocation_targets
+WHERE superseded_at IS NULL
 ORDER BY dimension, target_pct DESC, bucket
 `
 
@@ -48,10 +40,11 @@ type ListTargetsRow struct {
 	Dimension string
 	Bucket    string
 	TargetPct decimal.Decimal
-	UpdatedAt time.Time
+	CreatedAt time.Time
 }
 
 // Allocation targets (FR-11, D-42). Run in db.WithUser: RLS limits every query to the signed-in user's rows.
+// The active targets.
 func (q *Queries) ListTargets(ctx context.Context) ([]ListTargetsRow, error) {
 	rows, err := q.db.Query(ctx, listTargets)
 	if err != nil {
@@ -65,7 +58,7 @@ func (q *Queries) ListTargets(ctx context.Context) ([]ListTargetsRow, error) {
 			&i.Dimension,
 			&i.Bucket,
 			&i.TargetPct,
-			&i.UpdatedAt,
+			&i.CreatedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -75,4 +68,15 @@ func (q *Queries) ListTargets(ctx context.Context) ([]ListTargetsRow, error) {
 		return nil, err
 	}
 	return items, nil
+}
+
+const supersedeTargets = `-- name: SupersedeTargets :exec
+UPDATE core.allocation_targets SET superseded_at = now()
+WHERE dimension = $1 AND superseded_at IS NULL
+`
+
+// Saving a dimension's set retires its active rows (never deleted, NFR-3).
+func (q *Queries) SupersedeTargets(ctx context.Context, dimension string) error {
+	_, err := q.db.Exec(ctx, supersedeTargets, dimension)
+	return err
 }

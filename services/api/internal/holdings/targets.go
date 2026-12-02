@@ -78,7 +78,7 @@ func (s *Store) readTargets(ctx context.Context, q *dbq.Queries) (Targets, error
 		return nil, fmt.Errorf("targets: %w", err)
 	}
 	for _, r := range rows {
-		at := r.UpdatedAt
+		at := r.CreatedAt
 		out[r.Dimension] = append(out[r.Dimension], TargetRow{Bucket: r.Bucket, TargetPct: r.TargetPct, UpdatedAt: &at})
 	}
 	return out, nil
@@ -95,7 +95,8 @@ func (s *Store) Targets(ctx context.Context, userID uuid.UUID) (Targets, error) 
 	return out, err
 }
 
-// SetTargets replaces one dimension's targets; an empty list clears them. Targets need not sum to 100%: the report
+// SetTargets replaces one dimension's targets (the old rows are superseded, never deleted: NFR-3); an empty list
+// clears them. Targets need not sum to 100%: the report
 // flags it (D-42).
 func (s *Store) SetTargets(ctx context.Context, userID uuid.UUID, dim string, in []TargetInput) ([]TargetRow, error) {
 	if !slices.Contains(allocation.TargetDimensions, dim) {
@@ -127,7 +128,7 @@ func (s *Store) SetTargets(ctx context.Context, userID uuid.UUID, dim string, in
 	var out []TargetRow
 	err := db.WithUser(ctx, s.Pool, userID, func(tx pgx.Tx) error {
 		q := dbq.New(tx)
-		if err := q.DeleteTargets(ctx, dim); err != nil {
+		if err := q.SupersedeTargets(ctx, dim); err != nil {
 			return err
 		}
 		for _, r := range rows {
