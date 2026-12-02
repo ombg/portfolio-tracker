@@ -3,6 +3,11 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- E2E for diversification (#41, AC-10, AC-11, AC-13): `ac10-diversification.spec.ts` with an eighth synthetic user
+  per browser and `testdata/questrade/synthetic_diversification` (numbers worked by hand in its README) on recorded
+  securities with an `instrumentType`: allocation by sector, region, currency and account type, concentration, the
+  unpriced position left out, classification overrides on the security page moving the allocation (original kept,
+  one removed again), targets that do not add up to 100% with variances, and isolation between users.
 - Allocation targets and drift (#39, FR-11, AC-10, D-42 proposed): targets per user for sector, asset class, region
   and currency (`GET /api/targets`, `PUT /api/targets/{dimension}`), applied to every scope. Each bucket shows its
   target, variance in percentage points and in CAD; targets that do not add up to 100% are flagged, never

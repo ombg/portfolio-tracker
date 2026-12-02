@@ -155,4 +155,8 @@ section.card h2 { margin-top: 0; }
 .segmented.wrap button[aria-pressed="true"] { border-color: var(--accent); }
 @media (max-width: 600px) { .allocation .bar-cell { display: none; } }
 p.warning { color: var(--warning); }
-.target-row { align-items: end; }
+.target-row { align-items: end; margin-bottom: 12px; }
+@media (max-width: 700px) {
+  .topbar { flex-wrap: wrap; }
+  nav { flex-wrap: wrap; order: 3; width: 100%; margin-left: 0; gap: 4px 14px; }
+}
