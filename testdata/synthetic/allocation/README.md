@@ -26,3 +26,9 @@ Canada 3,200.00 (QZBK, QZBD, GIC1, TFSA cash), United States 2,640.00 (ZZUS + US
 Broker: Questrade 8,340.00, Wealthsimple 2,500.00. Account type: TFSA 3,700.00, NON_REGISTERED 3,640.00, RRSP
 3,500.00. Concentration over the six securities and managed accounts (cash is not one): largest QZGR 4,000 /
 10,840 = 36.9004%; top 10 = 10,500 / 10,840 = 96.8635%. Every dimension's buckets are in `expected.json`.
+
+Targets (FR-11): sector Multi-sector fund 50%, Financials 10%, Fixed income 20%, Information Technology 10%, Cash 5%
+(sum 95%: flagged `targets_not_100`, not rescaled); region Canada 40%, United States 30%, Global 30% (sum 100%).
+Variance = share - target (e.g. Multi-sector fund 0.461255 - 0.50 = -0.038745, -3.87 pp) and value - target x
+total (5,000 - 5,420 = -420.00). Information Technology has a target and no value: a bucket of 0.00 with variance
+-10 pp and -1,084.00. A bucket without a target (Unclassified, Managed portfolio) has target 0.

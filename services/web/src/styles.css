@@ -154,3 +154,5 @@ section.card h2 { margin-top: 0; }
 .segmented.wrap button, .segmented.wrap button:first-child, .segmented.wrap button:last-child { border-radius: 6px; border-left: 1px solid var(--border); }
 .segmented.wrap button[aria-pressed="true"] { border-color: var(--accent); }
 @media (max-width: 600px) { .allocation .bar-cell { display: none; } }
+p.warning { color: var(--warning); }
+.target-row { align-items: end; }

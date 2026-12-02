@@ -3,6 +3,10 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- Allocation targets and drift (#39, FR-11, AC-10, D-42 proposed): targets per user for sector, asset class, region
+  and currency (`GET /api/targets`, `PUT /api/targets/{dimension}`), applied to every scope. Each bucket shows its
+  target, variance in percentage points and in CAD; targets that do not add up to 100% are flagged, never
+  rescaled. A Targets editor on the Diversification page.
 - Diversification (#40, FR-11, AC-10, AC-11, D-42 proposed): `internal/allocation` splits the scope's current
   market value by sector, industry, asset class, market-cap group, country, region, currency, broker, account type
   and security, with concentration (largest holding, top 10). Cash counts, margin and unpriced positions are left

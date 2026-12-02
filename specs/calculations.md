@@ -170,5 +170,7 @@ in range (D-40); d_end is the last cash flow (a position closed early ends with 
   sums to the total (nothing dropped).
 - Concentration: over the security dimension without cash: the largest bucket's share, and the share of the ten
   largest (their summed value / total).
-- Sector table columns: actual %, value, target %, variance (pp) = actual - target, variance ($) = value -
-  target % * total (targets: #39).
+- Targets (sector, asset class, region, currency; D-42): when a dimension has any, every bucket gets target
+  (target % / 100; 0 when not set), variance share = share - target (x 100 = pp) and variance value = value -
+  target x total, rounded to cents. A target bucket nothing is in yet is a bucket of 0. Targets whose sum is not
+  100% are shown as entered and flagged `targets_not_100` with the sum.
