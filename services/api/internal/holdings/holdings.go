@@ -17,6 +17,7 @@ import (
 	"github.com/shopspring/decimal"
 
 	"github.com/ombg/portfolio-tracker/services/api/internal/calc"
+	"github.com/ombg/portfolio-tracker/services/api/internal/classify"
 	"github.com/ombg/portfolio-tracker/services/api/internal/db"
 	"github.com/ombg/portfolio-tracker/services/api/internal/db/dbq"
 	"github.com/ombg/portfolio-tracker/services/api/internal/marketdata"
@@ -203,11 +204,13 @@ type state struct {
 	result     calc.Result
 	lastDate   map[uuid.UUID]time.Time // per account
 	market     *inputs
+	overrides  map[uuid.UUID]map[string]classify.Override // the user's active classification overrides (D-42)
 }
 
 func (s *Store) load(ctx context.Context, userID uuid.UUID, extra func(q *dbq.Queries) error) (*state, error) {
 	st := &state{byID: map[uuid.UUID]Account{}, securities: map[uuid.UUID]Security{},
-		listings: map[uuid.UUID][]dbq.HeldListingsRow{}, lastDate: map[uuid.UUID]time.Time{}, market: newInputs()}
+		listings: map[uuid.UUID][]dbq.HeldListingsRow{}, lastDate: map[uuid.UUID]time.Time{}, market: newInputs(),
+		overrides: map[uuid.UUID]map[string]classify.Override{}}
 	if md, err := s.Market.Status(ctx); err == nil {
 		st.market.staleBefore = md.StaleBefore
 	}
@@ -247,6 +250,16 @@ func (s *Store) load(ctx context.Context, userID uuid.UUID, extra func(q *dbq.Qu
 		if err := st.readMarket(ctx, q, ids); err != nil {
 			return err
 		}
+		so, err := q.ActiveSecurityOverrides(ctx) // RLS: the user's own
+		if err != nil {
+			return fmt.Errorf("classification overrides: %w", err)
+		}
+		for _, o := range so {
+			if st.overrides[o.SecurityID] == nil {
+				st.overrides[o.SecurityID] = map[string]classify.Override{}
+			}
+			st.overrides[o.SecurityID][o.Field] = classify.Override{ID: o.ID.String(), Value: o.Value}
+		}
 		rows, err := q.LedgerForReplay(ctx)
 		if err != nil {
 			return fmt.Errorf("ledger: %w", err)
@@ -279,6 +292,12 @@ func (s *Store) load(ctx context.Context, userID uuid.UUID, extra func(q *dbq.Qu
 		return nil
 	})
 	return st, err
+}
+
+// classification is a security's classification for this user (D-42).
+func (st *state) classification(id uuid.UUID) classify.Classification {
+	sec := st.securities[id]
+	return classify.Of(classify.Input{Type: sec.Type, Exchange: sec.Exchange, Overrides: st.overrides[id]})
 }
 
 // readMarket reads rates and the latest prices of the user's securities (market data is global, D-39), then
@@ -670,6 +689,8 @@ type SecurityDetail struct {
 	Combined     *Combined         `json:"combined"`
 	Excluded     []Excluded        `json:"excluded"`
 	Transactions []LedgerRow       `json:"transactions"`
+	// Classification for this user: each field's value, basis and the value without the override (D-42).
+	Classification classify.Classification `json:"classification"`
 }
 
 // Security answers the detail of one security the user holds or held, across all their accounts.
@@ -694,7 +715,7 @@ func (s *Store) Security(ctx context.Context, userID, securityID uuid.UUID) (*Se
 		return nil, ErrSecurityNotFound
 	}
 	out := &SecurityDetail{Security: sec, Symbols: []Symbol{}, Positions: []AccountPosition{}, Excluded: []Excluded{},
-		Transactions: []LedgerRow{}}
+		Transactions: []LedgerRow{}, Classification: st.classification(securityID)}
 	for _, sy := range symbols {
 		out.Symbols = append(out.Symbols, Symbol{Symbol: sy.Symbol, Exchange: sy.Exchange, ValidFrom: date(sy.ValidFrom),
 			ValidTo: date(sy.ValidTo)})

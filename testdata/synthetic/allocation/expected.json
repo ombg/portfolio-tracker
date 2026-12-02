@@ -1,0 +1,468 @@
+{
+ "_comment": "Worked by hand (README). Shares = value / total 10840.00, 6 places, half up.",
+ "total": "10840.00",
+ "dimensions": {
+  "sector": [
+   {
+    "key": "Multi-sector fund",
+    "label": "Multi-sector fund",
+    "value": "5000.00",
+    "share": "0.461255",
+    "lines": 3,
+    "unclassified": false,
+    "target": "0.5",
+    "variance_share": "-0.038745",
+    "variance_value": "-420.00"
+   },
+   {
+    "key": "Financials",
+    "label": "Financials",
+    "value": "1500.00",
+    "share": "0.138376",
+    "lines": 1,
+    "unclassified": false,
+    "target": "0.1",
+    "variance_share": "0.038376",
+    "variance_value": "416.00"
+   },
+   {
+    "key": "Fixed income",
+    "label": "Fixed income",
+    "value": "1500.00",
+    "share": "0.138376",
+    "lines": 2,
+    "unclassified": false,
+    "target": "0.2",
+    "variance_share": "-0.061624",
+    "variance_value": "-668.00"
+   },
+   {
+    "key": "Cash",
+    "label": "Cash",
+    "value": "340.00",
+    "share": "0.031365",
+    "lines": 2,
+    "unclassified": false,
+    "target": "0.05",
+    "variance_share": "-0.018635",
+    "variance_value": "-202.00"
+   },
+   {
+    "key": "Information Technology",
+    "label": "Information Technology",
+    "value": "0",
+    "share": "0",
+    "lines": 0,
+    "unclassified": false,
+    "target": "0.1",
+    "variance_share": "-0.1",
+    "variance_value": "-1084.00"
+   },
+   {
+    "key": "Unclassified",
+    "label": "Unclassified",
+    "value": "2500.00",
+    "share": "0.230627",
+    "lines": 1,
+    "unclassified": true,
+    "target": "0",
+    "variance_share": "0.230627",
+    "variance_value": "2500.00"
+   }
+  ],
+  "industry": [
+   {
+    "key": "Fund",
+    "label": "Fund",
+    "value": "5000.00",
+    "share": "0.461255",
+    "lines": 3,
+    "unclassified": false
+   },
+   {
+    "key": "Banks",
+    "label": "Banks",
+    "value": "1500.00",
+    "share": "0.138376",
+    "lines": 1,
+    "unclassified": false
+   },
+   {
+    "key": "Managed portfolio",
+    "label": "Managed portfolio",
+    "value": "1000.00",
+    "share": "0.092251",
+    "lines": 1,
+    "unclassified": false
+   },
+   {
+    "key": "GIC",
+    "label": "GIC",
+    "value": "500.00",
+    "share": "0.046125",
+    "lines": 1,
+    "unclassified": false
+   },
+   {
+    "key": "Cash",
+    "label": "Cash",
+    "value": "340.00",
+    "share": "0.031365",
+    "lines": 2,
+    "unclassified": false
+   },
+   {
+    "key": "Unclassified",
+    "label": "Unclassified",
+    "value": "2500.00",
+    "share": "0.230627",
+    "lines": 1,
+    "unclassified": true
+   }
+  ],
+  "asset_class": [
+   {
+    "key": "Equity",
+    "label": "Equity",
+    "value": "8000.00",
+    "share": "0.738007",
+    "lines": 4,
+    "unclassified": false
+   },
+   {
+    "key": "Fixed income",
+    "label": "Fixed income",
+    "value": "1500.00",
+    "share": "0.138376",
+    "lines": 2,
+    "unclassified": false
+   },
+   {
+    "key": "Managed portfolio",
+    "label": "Managed portfolio",
+    "value": "1000.00",
+    "share": "0.092251",
+    "lines": 1,
+    "unclassified": false
+   },
+   {
+    "key": "Cash",
+    "label": "Cash",
+    "value": "340.00",
+    "share": "0.031365",
+    "lines": 2,
+    "unclassified": false
+   }
+  ],
+  "market_cap_group": [
+   {
+    "key": "Fund",
+    "label": "Fund",
+    "value": "5000.00",
+    "share": "0.461255",
+    "lines": 3,
+    "unclassified": false
+   },
+   {
+    "key": "Large",
+    "label": "Large",
+    "value": "1500.00",
+    "share": "0.138376",
+    "lines": 1,
+    "unclassified": false
+   },
+   {
+    "key": "Managed portfolio",
+    "label": "Managed portfolio",
+    "value": "1000.00",
+    "share": "0.092251",
+    "lines": 1,
+    "unclassified": false
+   },
+   {
+    "key": "GIC",
+    "label": "GIC",
+    "value": "500.00",
+    "share": "0.046125",
+    "lines": 1,
+    "unclassified": false
+   },
+   {
+    "key": "Cash",
+    "label": "Cash",
+    "value": "340.00",
+    "share": "0.031365",
+    "lines": 2,
+    "unclassified": false
+   },
+   {
+    "key": "Unclassified",
+    "label": "Unclassified",
+    "value": "2500.00",
+    "share": "0.230627",
+    "lines": 1,
+    "unclassified": true
+   }
+  ],
+  "country": [
+   {
+    "key": "CA",
+    "label": "CA",
+    "value": "7200.00",
+    "share": "0.664207",
+    "lines": 6,
+    "unclassified": false
+   },
+   {
+    "key": "US",
+    "label": "US",
+    "value": "2640.00",
+    "share": "0.243542",
+    "lines": 2,
+    "unclassified": false
+   },
+   {
+    "key": "Managed portfolio",
+    "label": "Managed portfolio",
+    "value": "1000.00",
+    "share": "0.092251",
+    "lines": 1,
+    "unclassified": false
+   }
+  ],
+  "region": [
+   {
+    "key": "Global",
+    "label": "Global",
+    "value": "4000.00",
+    "share": "0.369004",
+    "lines": 2,
+    "unclassified": false,
+    "target": "0.3",
+    "variance_share": "0.069004",
+    "variance_value": "748.00"
+   },
+   {
+    "key": "Canada",
+    "label": "Canada",
+    "value": "3200.00",
+    "share": "0.295203",
+    "lines": 4,
+    "unclassified": false,
+    "target": "0.4",
+    "variance_share": "-0.104797",
+    "variance_value": "-1136.00"
+   },
+   {
+    "key": "United States",
+    "label": "United States",
+    "value": "2640.00",
+    "share": "0.243542",
+    "lines": 2,
+    "unclassified": false,
+    "target": "0.3",
+    "variance_share": "-0.056458",
+    "variance_value": "-612.00"
+   },
+   {
+    "key": "Managed portfolio",
+    "label": "Managed portfolio",
+    "value": "1000.00",
+    "share": "0.092251",
+    "lines": 1,
+    "unclassified": false,
+    "target": "0",
+    "variance_share": "0.092251",
+    "variance_value": "1000.00"
+   }
+  ],
+  "currency": [
+   {
+    "key": "CAD",
+    "label": "CAD",
+    "value": "7200.00",
+    "share": "0.664207",
+    "lines": 6,
+    "unclassified": false
+   },
+   {
+    "key": "USD",
+    "label": "USD",
+    "value": "2640.00",
+    "share": "0.243542",
+    "lines": 2,
+    "unclassified": false
+   },
+   {
+    "key": "Managed portfolio",
+    "label": "Managed portfolio",
+    "value": "1000.00",
+    "share": "0.092251",
+    "lines": 1,
+    "unclassified": false
+   }
+  ],
+  "broker": [
+   {
+    "key": "Questrade",
+    "label": "Questrade",
+    "value": "8340.00",
+    "share": "0.769373",
+    "lines": 7,
+    "unclassified": false
+   },
+   {
+    "key": "Wealthsimple",
+    "label": "Wealthsimple",
+    "value": "2500.00",
+    "share": "0.230627",
+    "lines": 2,
+    "unclassified": false
+   }
+  ],
+  "account_type": [
+   {
+    "key": "TFSA",
+    "label": "TFSA",
+    "value": "3700.00",
+    "share": "0.341328",
+    "lines": 3,
+    "unclassified": false
+   },
+   {
+    "key": "NON_REGISTERED",
+    "label": "NON_REGISTERED",
+    "value": "3640.00",
+    "share": "0.335793",
+    "lines": 3,
+    "unclassified": false
+   },
+   {
+    "key": "RRSP",
+    "label": "RRSP",
+    "value": "3500.00",
+    "share": "0.322878",
+    "lines": 3,
+    "unclassified": false
+   }
+  ],
+  "security": [
+   {
+    "key": "QZGR",
+    "label": "QZGR",
+    "value": "4000.00",
+    "share": "0.369004",
+    "lines": 2,
+    "unclassified": false
+   },
+   {
+    "key": "ZZUS",
+    "label": "ZZUS",
+    "value": "2500.00",
+    "share": "0.230627",
+    "lines": 1,
+    "unclassified": false
+   },
+   {
+    "key": "QZBK",
+    "label": "QZBK",
+    "value": "1500.00",
+    "share": "0.138376",
+    "lines": 1,
+    "unclassified": false
+   },
+   {
+    "key": "QZBD",
+    "label": "QZBD",
+    "value": "1000.00",
+    "share": "0.092251",
+    "lines": 1,
+    "unclassified": false
+   },
+   {
+    "key": "account:M",
+    "label": "Robo portfolio",
+    "value": "1000.00",
+    "share": "0.092251",
+    "lines": 1,
+    "unclassified": false
+   },
+   {
+    "key": "GIC1",
+    "label": "GIC1",
+    "value": "500.00",
+    "share": "0.046125",
+    "lines": 1,
+    "unclassified": false
+   },
+   {
+    "key": "cash",
+    "label": "Cash",
+    "value": "340.00",
+    "share": "0.031365",
+    "lines": 2,
+    "unclassified": false
+   }
+  ]
+ },
+ "concentration": {
+  "largest": {
+   "key": "QZGR",
+   "label": "QZGR",
+   "value": "4000.00",
+   "share": "0.369004"
+  },
+  "top10_share": "0.968635",
+  "count": 6,
+  "top": [
+   "QZGR",
+   "ZZUS",
+   "QZBK",
+   "QZBD",
+   "account:M",
+   "GIC1"
+  ]
+ },
+ "excluded": [
+  {
+   "kind": "position",
+   "account_id": "T",
+   "security_id": "QZNP",
+   "label": "QZNP",
+   "reason": "no_price"
+  },
+  {
+   "kind": "position",
+   "account_id": "M",
+   "security_id": "QZRX",
+   "label": "QZRX (Robo)",
+   "reason": "no_price"
+  },
+  {
+   "kind": "cash",
+   "account_id": "N",
+   "label": "Cash CAD (Margin)",
+   "reason": "negative_cash",
+   "currency": "CAD",
+   "amount": "-50.00"
+  },
+  {
+   "kind": "cash",
+   "account_id": "W",
+   "label": "Cash EUR (WS RRSP)",
+   "reason": "fx_missing",
+   "currency": "EUR",
+   "amount": "10.00"
+  }
+ ],
+ "targets": {
+  "sector": {
+   "sum_pct": "95",
+   "flag": "targets_not_100"
+  },
+  "region": {
+   "sum_pct": "100",
+   "flag": ""
+  }
+ }
+}

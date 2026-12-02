@@ -36,6 +36,7 @@ Purpose: prove the numbers are right, not just that screens render (PRD amendmen
 | market/e2e | the e2e fixture provider (D-39): recorded Yahoo and Bank of Canada responses for `questrade/synthetic_market`, separate from the unit-test recordings: a fresh, a stale and an unknown TSX symbol, a USD stock and BoC rates for its trade date and the fixed clock; for `questrade/synthetic_performance` an ETF with a close on every weekday 2024-01-02 to 2025-11-27 in three steps |
 | questrade/synthetic_performance | AC-6, AC-7 (D-40): a TFSA and a margin account, deposits, buys, a withdrawal -> values, net contributions, TWR and money-weighted returns per scope and period, worked by hand in its README |
 | questrade/synthetic_income | AC-9 end to end (user G): a CAD quarterly payer in a TFSA and a USD payer with withholding in a margin account, one USD payment without a Bank of Canada rate; expected income, yields and schedule in its README |
+| questrade/synthetic_diversification | AC-10, AC-11, AC-13 classification end to end (user H): an ETF and a bank stock on the TSX, a US stock, a position without a price, CAD and USD cash; expected allocation, overrides and targets in its README |
 | market/recorded | provider responses for synthetic symbols in Yahoo and Bank of Canada formats: a split and a dividend to undo, a day without a trade, a missing BoC day, a 503 outage, an unknown symbol |
 | snapshots/questrade_summary, snapshots/wealthsimple_holdings | Balances/Positions parsing, footer as-of, untracked accounts skipped, cash lines |
 | synthetic/duplicates | commit (D-8, D-28, D-37): overlapping re-import, two legitimate identical trades, a third copy that is new, withholding linked through a duplicate dividend, an FX pair, a re-import where every row is a duplicate |
@@ -46,6 +47,8 @@ Purpose: prove the numbers are right, not just that screens render (PRD amendmen
 | synthetic/untracked_transfer | in-kind out and back in from an untracked account -> flows at market value, new average cost (D-23); a transfer in without a value -> cost unknown (D-38) |
 | synthetic/security_returns | per-security returns (D-4, D-40): a buy with commission, a dividend, a partial sale, the rest sold below the day's close, a second account holding -> TWR and money-weighted per account and combined |
 | synthetic/income | income (FR-10, D-41): three accounts (one managed), quarterly CAD and USD dividends with linked withholding and an unlinked rebate, an ETF's monthly payments with a DRIP and a return of capital, GIC and cash interest, EUR interest without a rate, a payer that stopped -> payments, groupings, trailing 12 months, shares, forward income, yields and the estimated schedule |
+| synthetic/classification | classification (D-42): eleven securities (ETF, stock, unclassified, GIC, cash equivalent; overrides of type, sector, asset class, country, region, market-cap group) -> each field's value, basis and value without the override |
+| synthetic/allocation | diversification (FR-11, D-42): four accounts at two brokers (one managed), a security held in two accounts, an unclassified stock, a user-classified stock, a bond ETF, a GIC, unpriced positions, CAD and USD cash, margin, EUR cash without a rate, sector targets summing to 95% and region targets -> every dimension's buckets and shares, targets and variances, concentration and what is left out |
 | synthetic/xirr | textbook cash flows with known IRR (the spreadsheet documentation's XIRR example), a loss, same-day flows summed; one flow or one sign -> not available (D-5) |
 | synthetic/duplicates | re-import overlap and two legitimate identical trades (D-8) |
 | synthetic/stale_data | missing price/FX -> flags, no zeros |
@@ -85,7 +88,13 @@ cell, no data-quality tag, and another user seeing none of it (404 for F's accou
 `market/e2e`): the paid-income summary (trailing gross, withholding and net, one payment without an FX rate counted),
 the forward-income summary labelled as an estimate (forward income and yield, yield on cost as a historical personal
 metric), income by year and quarter, top income holdings with their share, forward income by position, upcoming
-payments with estimated pay dates, the payments table, and another user seeing none of it. The stack's
+payments with estimated pay dates, the payments table, and another user seeing none of it; AC-10, AC-11 and AC-13
+(classification) (`ac10-diversification.spec.ts`) with `questrade/synthetic_diversification` for user H: security
+types from the recorded `instrumentType`, the market-value summary and concentration, sector allocation with the
+unclassified bucket flagged, region, currency and account type, the position left out without a price, a sector
+override and an exposure-region override on the security page (original kept, the region override removed again)
+moving the allocation, sector targets adding up to 90% (flagged) with variances in pp and CAD, and another user
+seeing none of it. The stack's
 portfolio-api runs on the same fixed clock (`API_NOW`). After Playwright, `scripts/e2e.sh` checks that every stored original is
 byte-identical to one of the fixture files and read-only (AC-2, D-12).
 

@@ -3,6 +3,27 @@
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
 ## Unreleased
+- E2E for diversification (#41, AC-10, AC-11, AC-13): `ac10-diversification.spec.ts` with an eighth synthetic user
+  per browser and `testdata/questrade/synthetic_diversification` (numbers worked by hand in its README) on recorded
+  securities with an `instrumentType`: allocation by sector, region, currency and account type, concentration, the
+  unpriced position left out, classification overrides on the security page moving the allocation (original kept,
+  one removed again), targets that do not add up to 100% with variances, and isolation between users.
+- Allocation targets and drift (#39, FR-11, AC-10, D-42 proposed): targets per user for sector, asset class, region
+  and currency (`GET /api/targets`, `PUT /api/targets/{dimension}`), applied to every scope. Each bucket shows its
+  target, variance in percentage points and in CAD; targets that do not add up to 100% are flagged, never
+  rescaled. A Targets editor on the Diversification page.
+- Diversification (#40, FR-11, AC-10, AC-11, D-42 proposed): `internal/allocation` splits the scope's current
+  market value by sector, industry, asset class, market-cap group, country, region, currency, broker, account type
+  and security, with concentration (largest holding, top 10). Cash counts, margin and unpriced positions are left
+  out and listed, a managed account is one line, unclassified value is its own flagged bucket.
+  `GET /api/allocation?scope=` and the Diversification page (nav "Diversification") with ranked bars beside the
+  figures. Golden fixture `synthetic/allocation`.
+- Security classification (#38, FR-5, AC-13, D-42 proposed): `internal/classify` derives each security's type,
+  sector, industry, asset class, country, region and market-cap group for the user, with its basis (override,
+  provider, default) and the value without the override; unclassified fields are flagged. Market data classifies a
+  security's type from the chart API's `instrumentType`. Classification overrides (`/api/overrides/classification`,
+  superseded on removal, the security master untouched) and a Classification card with an override form on the
+  security page. Golden cases `synthetic/classification`. The unused provider columns on securities are dropped.
 
 ## ver-0.6.0 (2026-12-01)
 M6 Income: dividend, distribution and interest income with withholding tax, trailing and forward income, yields and

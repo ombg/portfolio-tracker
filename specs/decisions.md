@@ -464,6 +464,59 @@ Proposed 2026-12-01 for M6 (issues #35-#37); confirmed by Oliver 2026-12-01 (Q-2
     payments of that security (0-45 days), else unknown (listed by ex-date).
 - **Scopes.** All accounts, registered, non-registered and each account, as Holdings (calculations.md).
 
+### D-42 Diversification in M7
+Proposed 2026-12-01 for M7 (issues #38-#41), for Oliver's review (Q-25).
+- **No metadata provider yet.** Yahoo's quoteSummary (sector, industry, country, market cap) needs a browser session
+  token, and it refused the generic client (D-39: the client stays generic, never a browser). M7 therefore classifies
+  from what is known without it, and from the user's overrides; a provider can fill the same fields later (Q-25).
+- **Security type.** The chart API already sends `instrumentType` with every history request: EQUITY -> `stock`,
+  ETF -> `etf`, MUTUALFUND -> `fund`. market-data sets it on a security whose type is still NULL (D-37) through
+  `market.classify_security(id, type)`, which changes nothing else; a REIT stays `stock` until the user says so.
+- **Fields, per user and security** (`v_security_effective`'s role is taken by `internal/classify`): `type`,
+  `sector` (the 11 GICS sectors plus Multi-sector fund, Fixed income, Commodity, Cash; D-9), `industry` (text),
+  `asset_class` (Equity, Fixed income, Cash, Commodity, Real estate, Multi-asset), `country` (ISO 3166 alpha-2:
+  the issuer's domicile for a stock, the fund's domicile for a fund; D-10), `region` (Canada, United States,
+  International developed, Emerging markets, Global) and `market_cap_group` (Mega, Large, Mid, Small, Micro; D-19).
+  Each value carries its basis: `override` (the user's active override), `provider` (type only, for now) or
+  `default`; no value -> "Unclassified" with the flag `missing_metadata`, never dropped.
+- **Defaults.** By the effective type:
+
+  | Type | Sector | Industry | Asset class | Market-cap group |
+  | --- | --- | --- | --- | --- |
+  | stock | - | - | Equity | - |
+  | reit | Real Estate | REIT | Real estate | - |
+  | etf, fund | Multi-sector fund | Fund | from the sector: Fixed income, Commodity, Cash, else Equity | Fund |
+  | cash_equivalent | Cash | Cash | Cash | Cash |
+  | gic | Fixed income | GIC | Fixed income | GIC |
+  | NULL | - | - | - | - |
+
+  Country: the listing's (TSX, TSXV, NEO, CSE -> CA; a US exchange -> US; a GIC -> CA). Region: the `region`
+  override (exposure region, D-10, e.g. XEF -> International developed), else from the country: CA Canada, US
+  United States, a developed market (AT AU BE CH DE DK ES FI FR GB HK IE IL IT JP NL NO NZ PT SE SG)
+  International developed, any other Emerging markets.
+- **Overrides** (`core.security_overrides`, FR-5, AC-13): (security, field, value, reason), one active per user,
+  security and field; a new one supersedes it, removing one sets `superseded_at` (NFR-3), and the default or
+  provider value returns. Only securities in the user's ledger. The provider's type in `core.securities` is never
+  changed by an override, so the original stays visible next to it.
+- **Allocation** (`GET /api/allocation?scope=`): current market value in CAD per bucket for each dimension (sector,
+  industry, asset class, market-cap group, country, region, trading currency, broker, account type, security), as a
+  share of the scope's total. Cash counts: each positive balance at its currency's current rate, as sector, industry,
+  asset class and market-cap group Cash, its currency, and the country and region of its currency (CAD Canada, USD
+  United States, EUR International developed); a negative balance (margin) is left out and listed. A managed
+  account is one line (D-14): asset class Managed portfolio, sector Multi-sector fund, every other look-through
+  dimension "Managed portfolio". A position without a market value is left out and counted, never shown as 0.
+  The chart is ranked horizontal bars beside the table, in one hue, rather than the PRD's pie or donut: up to 15
+  sector buckets cannot be told apart as slices, and bars on one baseline compare exactly. EUR cash takes the
+  country code EU.
+- **Concentration.** Largest single security and top 10 securities as shares of the total (a managed account is
+  one line; cash is not a security).
+- **Targets** (`core.allocation_targets`, FR-11): per user, for sector, asset class, region and currency, a set of
+  (bucket, target %) replaced as a whole. They apply to every scope. A dimension with targets gets, per bucket:
+  target % (0 when not set), variance (pp) = actual - target, variance ($) = value - target x total. Targets that do
+  not sum to 100% are shown and flagged `targets_not_100`, not rescaled.
+
 ## Open questions
 
-None.
+- **Q-25** Confirm D-42 (diversification in M7). In particular: (1) a provider for sector, industry, country and
+  market cap (Yahoo quoteSummary needs a browser session; until one is chosen these come from overrides and the
+  defaults); (2) cash counted in the allocation, margin left out; (3) targets per user, applied to every scope.

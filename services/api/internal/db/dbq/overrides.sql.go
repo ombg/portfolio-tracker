@@ -98,6 +98,45 @@ func (q *Queries) ActivePriceOverrides(ctx context.Context) ([]ActivePriceOverri
 	return items, nil
 }
 
+const activeSecurityOverrides = `-- name: ActiveSecurityOverrides :many
+SELECT o.id, o.security_id, o.field, o.value
+FROM core.security_overrides o
+WHERE o.superseded_at IS NULL
+ORDER BY o.security_id, o.field
+`
+
+type ActiveSecurityOverridesRow struct {
+	ID         uuid.UUID
+	SecurityID uuid.UUID
+	Field      string
+	Value      string
+}
+
+func (q *Queries) ActiveSecurityOverrides(ctx context.Context) ([]ActiveSecurityOverridesRow, error) {
+	rows, err := q.db.Query(ctx, activeSecurityOverrides)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ActiveSecurityOverridesRow{}
+	for rows.Next() {
+		var i ActiveSecurityOverridesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SecurityID,
+			&i.Field,
+			&i.Value,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const currencyExists = `-- name: CurrencyExists :one
 SELECT EXISTS (SELECT 1 FROM core.currencies c WHERE c.code = $1)::boolean
 `
@@ -194,6 +233,49 @@ func (q *Queries) InsertPriceOverride(ctx context.Context, arg InsertPriceOverri
 		&i.PriceDate,
 		&i.Price,
 		&i.Currency,
+		&i.Reason,
+		&i.CreatedAt,
+		&i.SupersededAt,
+	)
+	return i, err
+}
+
+const insertSecurityOverride = `-- name: InsertSecurityOverride :one
+INSERT INTO core.security_overrides (user_id, security_id, field, value, reason)
+VALUES (core.current_user_id(), $1, $2, $3, $4)
+RETURNING id, security_id, field, value, reason, created_at, superseded_at
+`
+
+type InsertSecurityOverrideParams struct {
+	SecurityID uuid.UUID
+	Field      string
+	Value      string
+	Reason     string
+}
+
+type InsertSecurityOverrideRow struct {
+	ID           uuid.UUID
+	SecurityID   uuid.UUID
+	Field        string
+	Value        string
+	Reason       string
+	CreatedAt    time.Time
+	SupersededAt *time.Time
+}
+
+func (q *Queries) InsertSecurityOverride(ctx context.Context, arg InsertSecurityOverrideParams) (InsertSecurityOverrideRow, error) {
+	row := q.db.QueryRow(ctx, insertSecurityOverride,
+		arg.SecurityID,
+		arg.Field,
+		arg.Value,
+		arg.Reason,
+	)
+	var i InsertSecurityOverrideRow
+	err := row.Scan(
+		&i.ID,
+		&i.SecurityID,
+		&i.Field,
+		&i.Value,
 		&i.Reason,
 		&i.CreatedAt,
 		&i.SupersededAt,
@@ -305,6 +387,62 @@ func (q *Queries) ListPriceOverrides(ctx context.Context, securityID *uuid.UUID)
 	return items, nil
 }
 
+const listSecurityOverrides = `-- name: ListSecurityOverrides :many
+
+SELECT o.id, o.security_id, o.field, o.value, o.reason, o.created_at, o.superseded_at,
+       s.name AS security_name,
+       COALESCE((SELECT ss.symbol FROM core.security_symbols ss WHERE ss.security_id = o.security_id
+                 ORDER BY ss.valid_to DESC NULLS FIRST, ss.valid_from DESC NULLS LAST LIMIT 1), '')::text AS symbol
+FROM core.security_overrides o
+JOIN core.securities s ON s.id = o.security_id
+WHERE $1::uuid IS NULL OR o.security_id = $1::uuid
+ORDER BY o.superseded_at IS NOT NULL, o.created_at DESC
+`
+
+type ListSecurityOverridesRow struct {
+	ID           uuid.UUID
+	SecurityID   uuid.UUID
+	Field        string
+	Value        string
+	Reason       string
+	CreatedAt    time.Time
+	SupersededAt *time.Time
+	SecurityName string
+	Symbol       string
+}
+
+// Classification overrides (FR-5, AC-13, D-42).
+// The user's classification overrides, active first, newest first; optionally one security's.
+func (q *Queries) ListSecurityOverrides(ctx context.Context, securityID *uuid.UUID) ([]ListSecurityOverridesRow, error) {
+	rows, err := q.db.Query(ctx, listSecurityOverrides, securityID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListSecurityOverridesRow{}
+	for rows.Next() {
+		var i ListSecurityOverridesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.SecurityID,
+			&i.Field,
+			&i.Value,
+			&i.Reason,
+			&i.CreatedAt,
+			&i.SupersededAt,
+			&i.SecurityName,
+			&i.Symbol,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const securityInLedger = `-- name: SecurityInLedger :one
 SELECT s.id, s.security_type, s.trading_currency
 FROM core.securities s
@@ -356,6 +494,22 @@ func (q *Queries) SupersedeActivePriceOverride(ctx context.Context, arg Supersed
 	return err
 }
 
+const supersedeActiveSecurityOverride = `-- name: SupersedeActiveSecurityOverride :exec
+UPDATE core.security_overrides SET superseded_at = now()
+WHERE security_id = $1 AND field = $2 AND superseded_at IS NULL
+`
+
+type SupersedeActiveSecurityOverrideParams struct {
+	SecurityID uuid.UUID
+	Field      string
+}
+
+// A new override for the same security and field replaces the active one.
+func (q *Queries) SupersedeActiveSecurityOverride(ctx context.Context, arg SupersedeActiveSecurityOverrideParams) error {
+	_, err := q.db.Exec(ctx, supersedeActiveSecurityOverride, arg.SecurityID, arg.Field)
+	return err
+}
+
 const supersedeFXOverride = `-- name: SupersedeFXOverride :execrows
 UPDATE core.fx_overrides SET superseded_at = now() WHERE id = $1 AND superseded_at IS NULL
 `
@@ -374,6 +528,18 @@ UPDATE core.price_overrides SET superseded_at = now() WHERE id = $1 AND supersed
 
 func (q *Queries) SupersedePriceOverride(ctx context.Context, id uuid.UUID) (int64, error) {
 	result, err := q.db.Exec(ctx, supersedePriceOverride, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const supersedeSecurityOverride = `-- name: SupersedeSecurityOverride :execrows
+UPDATE core.security_overrides SET superseded_at = now() WHERE id = $1 AND superseded_at IS NULL
+`
+
+func (q *Queries) SupersedeSecurityOverride(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, supersedeSecurityOverride, id)
 	if err != nil {
 		return 0, err
 	}

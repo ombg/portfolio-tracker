@@ -62,3 +62,35 @@ WHERE s.id = @id AND EXISTS (SELECT 1 FROM core.v_ledger l WHERE l.security_id =
 
 -- name: CurrencyExists :one
 SELECT EXISTS (SELECT 1 FROM core.currencies c WHERE c.code = @code)::boolean;
+
+-- Classification overrides (FR-5, AC-13, D-42).
+
+-- name: ListSecurityOverrides :many
+-- The user's classification overrides, active first, newest first; optionally one security's.
+SELECT o.id, o.security_id, o.field, o.value, o.reason, o.created_at, o.superseded_at,
+       s.name AS security_name,
+       COALESCE((SELECT ss.symbol FROM core.security_symbols ss WHERE ss.security_id = o.security_id
+                 ORDER BY ss.valid_to DESC NULLS FIRST, ss.valid_from DESC NULLS LAST LIMIT 1), '')::text AS symbol
+FROM core.security_overrides o
+JOIN core.securities s ON s.id = o.security_id
+WHERE sqlc.narg(security_id)::uuid IS NULL OR o.security_id = sqlc.narg(security_id)::uuid
+ORDER BY o.superseded_at IS NOT NULL, o.created_at DESC;
+
+-- name: ActiveSecurityOverrides :many
+SELECT o.id, o.security_id, o.field, o.value
+FROM core.security_overrides o
+WHERE o.superseded_at IS NULL
+ORDER BY o.security_id, o.field;
+
+-- name: SupersedeActiveSecurityOverride :exec
+-- A new override for the same security and field replaces the active one.
+UPDATE core.security_overrides SET superseded_at = now()
+WHERE security_id = @security_id AND field = @field AND superseded_at IS NULL;
+
+-- name: InsertSecurityOverride :one
+INSERT INTO core.security_overrides (user_id, security_id, field, value, reason)
+VALUES (core.current_user_id(), @security_id, @field, @value, @reason)
+RETURNING id, security_id, field, value, reason, created_at, superseded_at;
+
+-- name: SupersedeSecurityOverride :execrows
+UPDATE core.security_overrides SET superseded_at = now() WHERE id = @id AND superseded_at IS NULL;

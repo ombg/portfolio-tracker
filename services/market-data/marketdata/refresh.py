@@ -11,7 +11,7 @@ from typing import Callable
 
 from . import calendar, schedule
 from .calendar import TZ
-from .model import NotFound, ProviderError
+from .model import History, NotFound, ProviderError
 from .providers.boc import BankOfCanada
 from .providers.yahoo import Yahoo
 from .store import Listed, Store
@@ -104,8 +104,7 @@ class Refresher:
             except ProviderError as e:
                 s.failed[ys] = f"not found: {e}" if isinstance(e, NotFound) else str(e)
                 continue
-            self.store.save_history(item.security_id, h.currency, h.source, h.closes, close_time(exchange_of(item)),
-                                    h.dividends, h.splits)
+            self._save(item, h)
             s.ok += 1
         for base in self._foreign():
             try:
@@ -137,8 +136,7 @@ class Refresher:
                 s.failed[ys] = msg
                 self.store.set_backfill(item.security_id, item.first_trade_date, today, now, msg)
                 continue
-            self.store.save_history(item.security_id, h.currency, h.source, h.closes, close_time(exchange_of(item)),
-                                    h.dividends, h.splits)
+            self._save(item, h)
             self.store.set_backfill(item.security_id, item.first_trade_date, today, now, None)
             s.ok += 1
         for base, first in self.store.fx_start().items():
@@ -151,6 +149,12 @@ class Refresher:
             except (ProviderError, ValueError) as e:
                 s.failed[f"BoC FX{base}CAD"] = str(e)
         return s.finish()
+
+    def _save(self, item: Listed, h: History) -> None:
+        self.store.save_history(item.security_id, h.currency, h.source, h.closes, close_time(exchange_of(item)),
+                                h.dividends, h.splits)
+        if h.security_type:
+            self.store.classify(item.security_id, h.security_type)
 
     def _foreign(self) -> list[str]:
         return sorted(c for c in self.store.fx_start() if c != "CAD")
