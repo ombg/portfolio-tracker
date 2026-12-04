@@ -540,6 +540,28 @@ Proposed 2026-12-01 for M7 from Oliver's answer to Q-25 (1); confirmed 2026-12-0
   and read back without it. The file goes through JSON (D-33), at most 64 KB.
 - RLS as everywhere (D-1): another user's security is "not a security in your ledger", in the batch and in a file.
 
+### D-44 Reconciliation in M8
+Proposed 2026-12-02 for M8 (issues #42-#47), for Oliver's review (Q-26).
+- **Snapshot files go through the import flow.** A holdings file is uploaded on the Imports page like an activity
+  export; the importer recognises it by its shape (Questrade: an XLSX with sheets Balances and Positions;
+  Wealthsimple: a CSV whose header starts with `Account Name`) and stages it as a batch of kind `snapshot`, so the
+  original is kept (D-12), a duplicate file is rejected (D-8), untracked accounts are skipped (D-22) and the
+  preview shows every line before commit. Securities are placed by the same rules and commit step as activity
+  rows (D-15, D-37).
+- **One staged row per line.** A position line is (account, as-of, security, quantity, and the broker's price,
+  book and market value as information); a cash line is (account, as-of, currency, amount). A Questrade Balances
+  row gives one cash line per currency (`Cash in CAD`, `Cash in USD`), so its spreadsheet row is staged twice, with
+  the sheet, row and currency in `raw` (NFR-2). Row numbers run through the file: Balances lines first, then
+  Positions.
+- **Check of the parse.** Per account and currency: cash + the positions' market value vs the broker's total
+  (Questrade `Total Equity in CAD/USD`) within 0.05, else a warning on that account's lines. Wealthsimple has no
+  total. A tracked account of the broker missing from the file is reported in the batch counts
+  (`not_in_snapshot`), not as a row.
+- **Commit** writes one `broker_snapshots` row per account and as-of date with its lines; a newer snapshot of the
+  same account and day supersedes the older one (kept, NFR-3).
+
 ## Open questions
 
-None.
+- **Q-26** Confirm D-44 (reconciliation in M8): snapshot files through the import flow, one staged row per line,
+  the parse check against the broker's totals, and a newer snapshot of the same account and day superseding the
+  older one.
