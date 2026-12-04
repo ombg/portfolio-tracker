@@ -37,6 +37,7 @@ Purpose: prove the numbers are right, not just that screens render (PRD amendmen
 | questrade/synthetic_performance | AC-6, AC-7 (D-40): a TFSA and a margin account, deposits, buys, a withdrawal -> values, net contributions, TWR and money-weighted returns per scope and period, worked by hand in its README |
 | questrade/synthetic_income | AC-9 end to end (user G): a CAD quarterly payer in a TFSA and a USD payer with withholding in a margin account, one USD payment without a Bank of Canada rate; expected income, yields and schedule in its README |
 | questrade/synthetic_diversification | AC-10, AC-11, AC-13 classification end to end (user H): an ETF and a bank stock on the TSX, a US stock, a position without a price, CAD and USD cash; expected allocation, overrides and targets in its README |
+| questrade/synthetic_reconciliation | AC-5 end to end (user I, D-44): an activity export of one TFSA and the broker's Investment Summary of the same day with one planted quantity difference; expected lines and result in its README |
 | market/recorded | provider responses for synthetic symbols in Yahoo and Bank of Canada formats: a split and a dividend to undo, a day without a trade, a missing BoC day, a 503 outage, an unknown symbol |
 | snapshots/questrade_summary, snapshots/wealthsimple_holdings | D-44: Balances/Positions parsing (two cash lines per Balances row, `.UN` units, fractional quantity), the totals check (`total_mismatch` planted in RESP CAD), footer as-of crossing midnight into Toronto's next day, MIC listings, an unknown listing, untracked accounts skipped, a row without an account number |
 | synthetic/duplicates | commit (D-8, D-28, D-37): overlapping re-import, two legitimate identical trades, a third copy that is new, withholding linked through a duplicate dividend, an FX pair, a re-import where every row is a duplicate |
@@ -96,6 +97,10 @@ override and an exposure-region override on the security page (original kept, th
 moving the allocation, sector targets adding up to 90% (flagged) with variances in pp and CAD, the bulk editor and a
 CSV file (D-43: two cells saved under one reason, the export, a file that removes an override with an unknown symbol
 and an extra column reported), and another user
+seeing none of it; AC-5 (`ac5-reconciliation.spec.ts`) with `questrade/synthetic_reconciliation` for user I: a
+holdings file previewed as a snapshot (lines, "nothing is written to the ledger") and committed, the snapshot listed
+with its unresolved difference, the line-by-line comparison with the planted difference, accepting it with a note
+("Reconciled (1 accepted)"), removing the acceptance (the difference returns, the history keeps it), and another user
 seeing none of it. The stack's
 portfolio-api runs on the same fixed clock (`API_NOW`). After Playwright, `scripts/e2e.sh` checks that every stored original is
 byte-identical to one of the fixture files and read-only (AC-2, D-12).

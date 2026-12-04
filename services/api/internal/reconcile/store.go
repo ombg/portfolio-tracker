@@ -3,6 +3,7 @@ package reconcile
 import (
 	"context"
 	"errors"
+	"sort"
 	"strings"
 	"time"
 
@@ -289,10 +290,22 @@ func (s *Store) Get(ctx context.Context, userID, id uuid.UUID) (*Detail, error) 
 			}
 			d.Lines = append(d.Lines, lo)
 		}
+		sort.SliceStable(d.Lines, func(i, j int) bool { return lineOrder(d.Lines[i]) < lineOrder(d.Lines[j]) })
 		out = d
 		return nil
 	})
 	return out, err
+}
+
+// lineOrder: positions by symbol (unlisted ones by name), then cash by currency.
+func lineOrder(l LineOut) string {
+	switch {
+	case l.Security == nil:
+		return "2" + *l.Currency
+	case l.Security.Symbol != nil:
+		return "0" + *l.Security.Symbol
+	}
+	return "1" + l.Security.Name
 }
 
 // AcceptInput is POST /api/reconciliation/snapshots/{id}/accept: one line, by security or cash currency.
