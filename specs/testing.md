@@ -25,7 +25,7 @@ Purpose: prove the numbers are right, not just that screens render (PRD amendmen
 | End-to-end | Playwright against `docker compose` | the 13 PRD acceptance criteria, clicked through in a browser with synthetic users and files | `make e2e`, before each milestone is closed |
 | Type check | `tsc` | the web app and Playwright tests compile | `make test` |
 | Backup and restore | `make backup-test` (`scripts/backup-test.sh`, in `make test`) | D-18: a backup of a throwaway stack with synthetic rows and an original, retention (a 30-day-old folder removed, other names kept), the data changed, a damaged dump refused, the restore bringing back exactly the backup's rows and files (counts and checksums), migrations still current | every change, in `make test` |
-| Private smoke test | `make smoke-private` (local only) | real exports in `data/` parse without crashing, with counts per account and status; the replayed ledger reconciling to the real holdings files follows in M8 | on Oliver's machine, on demand |
+| Private smoke test | `make smoke-private` (local only) | real exports in `data/` parse without crashing, with counts per account and status, and the replayed ledger against each account's newest holdings file (counts and PASS/FAIL only) | on Oliver's machine, on demand |
 
 ## Golden fixtures (`testdata/`)
 
@@ -112,18 +112,28 @@ byte-identical to one of the fixture files and read-only (AC-2, D-12).
 `make smoke-private` (`scripts/smoke-private.sh`, `importer/smoke.py`) runs the importer's parsers on everything in
 `data/`, on Oliver's machine only:
 1. accounts come from `data/accounts.md` (columns `Account Number`, `Type`, `Broker`); every `.csv`/`.xlsx` in
-   `data/questrade/` and `data/wealthsimple/` goes to that broker's parser, and files it refuses (holdings reports,
-   summaries) are counted as "not an activities export";
+   `data/questrade/` and `data/wealthsimple/` goes to that broker's snapshot parser when it is a holdings file
+   (recognised by shape, D-44: lines by status), else to its activities parser, and files that refuses are counted
+   as "not an activities export"; `data/opening-positions.csv`, when present, goes to the opening parser (D-24);
 2. per file: rows that would be added and rows the duplicate rule (D-8) would drop as already stored by an earlier
    file; per account: rows by status (ok / warning / error), plus unmapped rows and rows of untracked accounts; the
    importer's warning and error codes with counts; per broker: the ledger rows a commit of every file would hold;
 3. files and accounts are numbered ("file 2 of 3", "account 1 (RRSP)", the position in `accounts.md` and its type),
    never named: no account numbers, names, file names, dates, symbols or amounts, so the output is safe to paste
-   into a chat. A crashing parser is reported by exception type and source line only, and fails the run.
+   into a chat. A crashing parser is reported by exception type and source line only, and fails the run;
+4. reconciliation (#46): the ok and warning rows of every activity file (duplicates across files dropped, D-8) and
+   the opening positions are replayed per account up to its newest holdings file: quantity per symbol (buys,
+   transfers in and DRIP add; sales and transfers out take away; splits, symbol changes and journals as signed) and
+   cash per currency as the sum of net amounts. Per account: "positions m of n match, cash m of n match", PASS or
+   FAIL with the count per kind of difference (quantity differs, missing in the ledger, missing in the holdings
+   file, cash differs) and the error rows left out (a commit needs them fixed, so a difference next to them may only
+   mean "fix the preview"); per broker: accounts that match, and unmapped rows left out. Differences are reported,
+   not a failure of the run. Tolerances as D-11. This is a simplified replay (no transfer pools, a security is its
+   symbol): the app's reconciliation (`internal/reconcile`) is the reference.
 It runs in a throwaway importer container with `data/` mounted read-only, no network, a read-only file system and no
-database, so nothing from `data/` is written anywhere. `tests/test_smoke.py` runs it on the synthetic fixtures and
-checks that no value from them reaches the output. Excluded from CI. Replaying the ledger against the newest
-holdings files follows with reconciliation (M8).
+database, so nothing from `data/` is written anywhere. `tests/test_smoke.py` runs it on the synthetic fixtures
+(including `questrade/synthetic_reconciliation` with and without its opening positions) and checks that no value from
+them reaches the output. Excluded from CI.
 
 ## Continuous integration
 When a remote repo exists: GitHub Actions (or similar) runs `make test` on every push and `make e2e` on the main

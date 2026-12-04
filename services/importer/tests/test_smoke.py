@@ -74,6 +74,7 @@ def test_counts(root: Path):
         # The older export overlaps: 2 of its 3 rows are already stored (D-8).
         "  file 2 of 2: 3 rows; 1 would be added, 2 duplicates of earlier files",
         "    account 1 (TFSA): ok 3",
+        "  reconciliation: no holdings file for a tracked account",
         "  questrade total: a commit of every file in this order would hold 32 ledger rows",
         "",
         "wealthsimple: 2 tracked accounts, 2 files",
@@ -87,6 +88,7 @@ def test_counts(root: Path):
         "    warning description_quantity_mismatch: 1",
         "    warning unlinked_withholding: 1",
         "  file 2 of 2: not an activities export (skipped)",
+        "  reconciliation: no holdings file for a tracked account",
         "  wealthsimple total: a commit of every file in this order would hold 36 ledger rows; "
         "1 file was not an activities export",
         "",
@@ -149,3 +151,28 @@ def test_nothing_found(tmp_path: Path):
     status, text = report(tmp_path)
     assert status == 1
     assert "no activities export found" in text
+
+
+REC = TESTDATA / "questrade" / "synthetic_reconciliation"
+
+
+def test_reconciliation_against_the_newest_holdings_file(tmp_path: Path):
+    """#46 on the AC-5 fixture: the ledger holds 50 QZRB where the broker's file says 55; the opening positions add
+    5.00 CAD the file does not have. Counts and PASS/FAIL only."""
+    (tmp_path / "accounts.md").write_text(
+        "| Account Number | Type | Broker |\n| --- | --- | --- |\n| 96000001 | TFSA | Questrade |\n")
+    (tmp_path / "questrade").mkdir()
+    shutil.copy(REC / "activities.csv", tmp_path / "questrade" / "a.csv")
+    shutil.copy(REC / "InvestmentSummary_20251127.xlsx", tmp_path / "questrade" / "InvestmentSummary_20251127.xlsx")
+    status, text = report(tmp_path)
+    assert status == 0, text
+    assert "  file 1 of 2: holdings file, 4 lines: ok 4" in text
+    assert ("  reconciliation, account 1 (TFSA): positions 1 of 2 match, cash 2 of 2 match: FAIL, quantity differs 1"
+            in text), text
+    assert "  reconciliation: 0 of 1 accounts match their newest holdings file" in text
+
+    shutil.copy(REC / "opening-positions.csv", tmp_path / "opening-positions.csv")
+    _, text = report(tmp_path)
+    assert "  opening positions: 1 rows for this broker's accounts" in text
+    assert "cash 1 of 2 match: FAIL, cash differs 1; quantity differs 1" in text, text
+    assert not re.search(r"\d+\.\d+|\d{4}-\d{2}-\d{2}|QZR|96000001", text.replace("InvestmentSummary", ""))
