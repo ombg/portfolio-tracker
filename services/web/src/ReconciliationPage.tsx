@@ -1,9 +1,16 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { api, type Acceptance, type ReconcileLine, type ReconcileStatus, type SnapshotSummary } from "./api";
+import {
+  api,
+  type Acceptance,
+  type ManualSnapshotLine,
+  type ReconcileLine,
+  type ReconcileStatus,
+  type SnapshotSummary,
+} from "./api";
 import { formatTime } from "./ImportsPage";
 import { errorText } from "./Overrides";
-import { href } from "./route";
+import { href, navigate } from "./route";
 
 // Reconciliation (FR-4, AC-5, D-11, D-44): each broker snapshot compared with the ledger replayed to its day,
 // quantity per security and cash per currency. A difference stays visible until the user accepts it with a note, and
@@ -30,11 +37,17 @@ function signed(v: string): string {
 
 export function ReconciliationPage() {
   const list = useQuery({ queryKey: ["snapshots"], queryFn: api.snapshots });
+  const [entering, setEntering] = useState(false);
   return (
     <section>
       <div className="toolbar">
         <h1>Reconciliation</h1>
+        <span className="spacer" />
+        <button type="button" className="secondary" aria-expanded={entering} onClick={() => setEntering(!entering)}>
+          Enter a snapshot
+        </button>
       </div>
+      {entering && <ManualSnapshotForm onCancel={() => setEntering(false)} />}
       <p className="sub">
         Each broker snapshot (a holdings file uploaded on <a href={href({ page: "imports" })}>Imports</a>) is compared
         with the ledger on its day: quantity per security and cash per currency. Differences stay listed until you fix
@@ -278,5 +291,147 @@ function LineRow({
         )}
       </td>
     </tr>
+  );
+}
+
+type Draft = { kind: "position" | "cash"; security: string; currency: string; amount: string };
+
+function today(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Toronto" });
+}
+
+// A snapshot typed in from a statement (D-11): an account, a day, and the quantity of each security and the cash per
+// currency the statement shows. A newer snapshot of the same account and day replaces the older one.
+function ManualSnapshotForm({ onCancel }: { onCancel: () => void }) {
+  const qc = useQueryClient();
+  const accounts = useQuery({ queryKey: ["accounts", false], queryFn: () => api.accounts(false) });
+  const securities = useQuery({ queryKey: ["classifications"], queryFn: api.classifications });
+  const [account, setAccount] = useState("");
+  const [asOf, setAsOf] = useState(today());
+  const [note, setNote] = useState("");
+  const [lines, setLines] = useState<Draft[]>([{ kind: "cash", security: "", currency: "CAD", amount: "" }]);
+  const save = useMutation({
+    mutationFn: () =>
+      api.createSnapshot({
+        account_id: account,
+        as_of: asOf,
+        note,
+        lines: lines.map(
+          (l): ManualSnapshotLine =>
+            l.kind === "cash"
+              ? { currency: l.currency, cash: l.amount.trim() }
+              : { security_id: l.security, quantity: l.amount.trim() },
+        ),
+      }),
+    onSuccess: (d) => {
+      qc.invalidateQueries({ queryKey: ["snapshots"] });
+      navigate({ page: "snapshot", id: d.id });
+    },
+  });
+  const set = (i: number, change: Partial<Draft>) => setLines(lines.map((l, j) => (j === i ? { ...l, ...change } : l)));
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    save.mutate();
+  }
+  return (
+    <form className="card" onSubmit={submit} aria-label="Enter a snapshot">
+      <h2>Enter a snapshot</h2>
+      <p className="sub">
+        From a broker statement: the quantity of each security and the cash per currency on that day. Securities are
+        the ones in your ledger.
+      </p>
+      <div className="grid">
+        <label>
+          Account
+          <select required value={account} onChange={(e) => setAccount(e.target.value)}>
+            <option value="">Choose…</option>
+            {(accounts.data ?? []).map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          As of
+          <input required type="date" max={today()} value={asOf} onChange={(e) => setAsOf(e.target.value)} />
+        </label>
+        <label className="wide">
+          Note
+          <input maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
+        </label>
+      </div>
+      <table aria-label="Snapshot lines">
+        <thead>
+          <tr>
+            <th scope="col">Line</th>
+            <th scope="col">Security or currency</th>
+            <th scope="col">Quantity or amount</th>
+            <th scope="col">
+              <span className="visually-hidden">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {lines.map((l, i) => (
+            <tr key={i}>
+              <td>
+                <select aria-label={`Kind of line ${i + 1}`} value={l.kind}
+                  onChange={(e) => set(i, { kind: e.target.value as Draft["kind"] })}>
+                  <option value="cash">Cash</option>
+                  <option value="position">Security</option>
+                </select>
+              </td>
+              <td>
+                {l.kind === "cash" ? (
+                  <select aria-label={`Currency of line ${i + 1}`} value={l.currency}
+                    onChange={(e) => set(i, { currency: e.target.value })}>
+                    <option value="CAD">CAD</option>
+                    <option value="USD">USD</option>
+                  </select>
+                ) : (
+                  <select required aria-label={`Security of line ${i + 1}`} value={l.security}
+                    onChange={(e) => set(i, { security: e.target.value })}>
+                    <option value="">Choose…</option>
+                    {(securities.data ?? []).map((s) => (
+                      <option key={s.security.id} value={s.security.id}>
+                        {s.security.symbol ? `${s.security.symbol} · ${s.security.name}` : s.security.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </td>
+              <td>
+                <input required inputMode="decimal" aria-label={`Amount of line ${i + 1}`} value={l.amount}
+                  onChange={(e) => set(i, { amount: e.target.value })} />
+              </td>
+              <td className="row-actions">
+                <button type="button" className="link" disabled={lines.length === 1}
+                  onClick={() => setLines(lines.filter((_, j) => j !== i))}>
+                  Remove<span className="visually-hidden"> line {i + 1}</span>
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {save.error && (
+        <p className="error" role="alert">
+          {errorText(save.error)}
+        </p>
+      )}
+      <div className="actions">
+        <button type="button" className="secondary"
+          onClick={() => setLines([...lines, { kind: "position", security: "", currency: "CAD", amount: "" }])}>
+          Add line
+        </button>
+        <button type="submit" disabled={save.isPending}>
+          Save snapshot
+        </button>
+        <button type="button" className="secondary" onClick={onCancel}>
+          Cancel
+        </button>
+      </div>
+    </form>
   );
 }

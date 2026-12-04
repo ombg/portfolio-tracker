@@ -1,0 +1,2 @@
+account_number,date,kind,symbol,exchange,quantity,price,amount,currency,note
+96000001,2024-11-01,cash,,,,,5.00,CAD,cash held before the export starts

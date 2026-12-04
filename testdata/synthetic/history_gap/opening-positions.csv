@@ -1,0 +1,3 @@
+account_number,date,kind,symbol,exchange,quantity,price,amount,currency,note
+91000007,2024-01-01,position,QZHG,TSX,10,5.00,,CAD,held before the export starts
+91000007,2024-01-01,cash,,,,,100.00,CAD,cash before the export starts

@@ -37,6 +37,8 @@ type CommitResult struct {
 	// A snapshot batch (D-44): the snapshots and lines it wrote; nothing goes to the ledger.
 	Snapshots int `json:"snapshots,omitempty"`
 	Lines     int `json:"lines,omitempty"`
+	// An opening batch (D-24): earlier opening rows of its accounts that it voided.
+	Replaced int `json:"replaced,omitempty"`
 }
 
 // normalized mirrors the importer's normalized row (data-model.md, "Normalized import row"). Decimals arrive as
@@ -127,6 +129,7 @@ type committer struct {
 	fresh   []*item // rows to insert, in row order
 	missing []unresolved
 	result  CommitResult
+	origin  string // core.transactions.origin of the rows: import, or opening_balance for an opening batch (D-24)
 }
 
 // Commit inserts the batch's ok and warning rows into the ledger, skips rows already there (D-8) and links what
@@ -180,13 +183,22 @@ func (c *committer) run() (CommitResult, error) {
 	if len(c.items) == 0 {
 		return c.result, &Error{Status: 409, Code: "not_committable", Message: "no rows to commit"}
 	}
+	c.origin = "import"
 	steps := []func() error{c.duplicates, c.securities, c.groups, c.withholding, c.transfers, c.insert}
+	if b.Kind == "opening" {
+		// D-24: the file states the account's opening positions as a whole; it replaces earlier ones.
+		c.origin = "opening_balance"
+		steps = []func() error{c.allFresh, c.securities, c.replaceOpening, c.insert}
+	}
 	for _, step := range steps {
 		if err := step(); err != nil {
 			return c.result, err
 		}
 	}
 	counts["inserted"], counts["duplicate"] = c.result.Inserted, c.result.Duplicate
+	if b.Kind == "opening" {
+		counts["replaced"] = c.result.Replaced
+	}
 	cj, _ := json.Marshal(counts)
 	return c.result, c.q.MarkCommitted(c.ctx, dbq.MarkCommittedParams{ID: c.batchID, Counts: cj})
 }
@@ -707,7 +719,7 @@ func (c *committer) insert() error {
 			GrossAmount: n.GrossAmount, NetAmount: n.NetAmount, Currency: n.Currency, WithholdingTax: it.wht,
 			RelatedID: it.rel, LinkBasis: it.basis, GroupID: it.group, TransferStatus: n.TransferStatus,
 			CounterpartyAccountID: n.CounterpartyAccountID, SourceFileID: &c.srcFile, SourceRowNo: &it.rowNo,
-			ImportBatchID: &c.batchID, NaturalKey: n.NaturalKey, Raw: it.raw,
+			ImportBatchID: &c.batchID, NaturalKey: n.NaturalKey, Raw: it.raw, Origin: c.origin,
 		}
 		if it.status != nil {
 			p.TransferStatus = it.status
@@ -726,6 +738,40 @@ func (c *committer) insert() error {
 			return fmt.Errorf("insert row %d: %w", it.rowNo, err)
 		}
 		c.result.Inserted++
+	}
+	return nil
+}
+
+// allFresh: every row of an opening batch is new; earlier opening rows are voided, not matched (D-24).
+func (c *committer) allFresh() error {
+	for _, it := range c.items {
+		it.id = uuid.New()
+		c.fresh = append(c.fresh, it)
+	}
+	return nil
+}
+
+// replaceOpening voids the opening rows still in the ledger for the batch's accounts (corrections, D-7).
+func (c *committer) replaceOpening() error {
+	seen := map[uuid.UUID]bool{}
+	var accounts []uuid.UUID
+	for _, it := range c.items {
+		if !seen[it.n.AccountID] {
+			seen[it.n.AccountID] = true
+			accounts = append(accounts, it.n.AccountID)
+		}
+	}
+	ids, err := c.q.OpeningRows(c.ctx, accounts)
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		newJSON, _ := json.Marshal(true)
+		if err := c.q.InsertCorrection(c.ctx, dbq.InsertCorrectionParams{UserID: c.userID, TransactionID: id,
+			Field: "voided", NewValue: newJSON, Reason: "replaced by a newer opening-positions file (D-24)"}); err != nil {
+			return err
+		}
+		c.result.Replaced++
 	}
 	return nil
 }

@@ -3,8 +3,10 @@
 Implements: FR-4, NFR-4. Decisions: D-11. Owner: portfolio-api (`internal/quality`).
 
 ## Issues
-Issues are computed, not stored by hand: a job re-derives them after each import, recalculation and refresh, and
-stores the current set in `core.quality_issues (user_id, kind, scope, ref, first_seen, details, resolved_at)`.
+Issues are computed, not stored by hand. Each is derived where its data is read: row issues at staging, price and
+refresh issues by market data, reconciliation differences per snapshot (`internal/reconcile`), and the history
+checks `history_gap_start` and `negative_holding` per account on request (`internal/quality`, `GET /api/quality`,
+D-44). `core.quality_issues` is not used: a stored copy could go stale and look resolved (NFR-4).
 
 | Kind | Detected when | Effect on display |
 | --- | --- | --- |
@@ -40,9 +42,12 @@ something say so ("excludes 1 holding without a price").
 Default tolerances: quantity 0.0001, cash 0.01 of the currency; stored per account (`reconcile_qty_tolerance`,
 `reconcile_cash_tolerance`).
 
-## Opening positions (D-24)
-Positions and cash held before an account's first exported activity. Entered in the UI or imported from a CSV
-(the real file stays in `data/`, D-20). Format, with invented values:
+## Opening positions (D-24, D-44)
+Positions and cash held before an account's first exported activity, imported from a CSV on the Imports page (the
+real file stays in `data/`, D-20). The importer recognises the file by its header and stages a batch of kind
+`opening` (parser `<broker>-opening`, `importer/parsers/opening.py`): untracked account numbers are skipped (D-22),
+bad lines are row errors, a position without a price gets the warning `estimated_cost`. Typing positions in one by
+one in the UI is not offered: the CSV covers it. Format, with invented values:
 
 ```csv
 account_number,date,kind,symbol,exchange,quantity,price,amount,currency,note
@@ -54,4 +59,6 @@ account_number,date,kind,symbol,exchange,quantity,price,amount,currency,note
   D-31). `kind = cash`: cash TRANSFER_IN of `amount`. Both have `origin = 'opening_balance'`.
 - Both are external flows on `date` (positions at cost, which equals market value on a purchase date).
 - Symbols are as of `date`; later symbol changes apply normally.
-- Re-importing the file replaces earlier opening rows of the same account (they are the only rows with that origin).
+- Re-importing the file replaces earlier opening rows of the same account (they are the only rows with that origin):
+  the commit voids them (corrections, D-7; they stay stored) and inserts the new ones; rows are never matched as
+  duplicates. The result reports `replaced`.

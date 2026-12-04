@@ -1,0 +1,8 @@
+{
+  "_comment": "Tracked accounts the parser is given (ParseContext). Synthetic (D-20).",
+  "broker": "questrade",
+  "accounts": [
+    {"id": "20000000-0000-0000-0000-000000000001", "external_number": "90000001", "name": "Synthetic TFSA", "type": "TFSA", "base_currency": "CAD"}
+  ],
+  "aliases": {}
+}

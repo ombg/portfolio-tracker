@@ -17,3 +17,10 @@ Synthetic Questrade files (D-20) for AC-5: `services/web/e2e/ac5-reconciliation.
 | Cash USD | 0 | 0 | - | Matched |
 
 Result: 1 difference, 3 matched; after accepting QZRB with a note: "Reconciled (1 accepted)".
+
+## Opening positions and a typed snapshot (D-24, D-44)
+The account is created with `opened_on` 2024-11-01; its first transaction is 2025-01-02, 62 days later: the Accounts
+page flags a history gap. `opening-positions.csv` adds 5.00 CAD on 2024-11-01 (a TRANSFER_IN with origin
+`opening_balance`): the first transaction is then on the opening date and the flag goes away; the ledger's cash is
+2,505 CAD. A snapshot typed in for 2025-11-27 (QZRC 100, QZRB 50, cash CAD 2,505) matches every line and replaces
+the file's snapshot of that day, which stays listed as replaced.

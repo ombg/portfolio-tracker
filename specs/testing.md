@@ -37,7 +37,7 @@ Purpose: prove the numbers are right, not just that screens render (PRD amendmen
 | questrade/synthetic_performance | AC-6, AC-7 (D-40): a TFSA and a margin account, deposits, buys, a withdrawal -> values, net contributions, TWR and money-weighted returns per scope and period, worked by hand in its README |
 | questrade/synthetic_income | AC-9 end to end (user G): a CAD quarterly payer in a TFSA and a USD payer with withholding in a margin account, one USD payment without a Bank of Canada rate; expected income, yields and schedule in its README |
 | questrade/synthetic_diversification | AC-10, AC-11, AC-13 classification end to end (user H): an ETF and a bank stock on the TSX, a US stock, a position without a price, CAD and USD cash; expected allocation, overrides and targets in its README |
-| questrade/synthetic_reconciliation | AC-5 end to end (user I, D-44): an activity export of one TFSA and the broker's Investment Summary of the same day with one planted quantity difference; expected lines and result in its README |
+| questrade/synthetic_reconciliation | AC-5 end to end (user I, D-44): an activity export of one TFSA, the broker's Investment Summary of the same day with one planted quantity difference, and an opening-positions CSV that closes the account's history gap; expected lines and results in its README |
 | market/recorded | provider responses for synthetic symbols in Yahoo and Bank of Canada formats: a split and a dividend to undo, a day without a trade, a missing BoC day, a 503 outage, an unknown symbol |
 | snapshots/questrade_summary, snapshots/wealthsimple_holdings | D-44: Balances/Positions parsing (two cash lines per Balances row, `.UN` units, fractional quantity), the totals check (`total_mismatch` planted in RESP CAD), footer as-of crossing midnight into Toronto's next day, MIC listings, an unknown listing, untracked accounts skipped, a row without an account number |
 | synthetic/duplicates | commit (D-8, D-28, D-37): overlapping re-import, two legitimate identical trades, a third copy that is new, withholding linked through a duplicate dividend, an FX pair, a re-import where every row is a duplicate |
@@ -53,7 +53,8 @@ Purpose: prove the numbers are right, not just that screens render (PRD amendmen
 | synthetic/xirr | textbook cash flows with known IRR (the spreadsheet documentation's XIRR example), a loss, same-day flows summed; one flow or one sign -> not available (D-5) |
 | synthetic/duplicates | re-import overlap and two legitimate identical trades (D-8) |
 | synthetic/stale_data | missing price/FX -> flags, no zeros |
-| synthetic/history_gap | sale before any buy, late first transaction -> negative_holding, history_gap_start, fixed by an opening-positions CSV |
+| synthetic/history_gap | D-24 (`internal/quality`): sale before any buy, a first transaction 74 days after opening -> negative_holding, history_gap_start; 31 days is no gap; fixed by its opening-positions rows (no issue left) |
+| opening_positions | D-24, D-31, D-44 (importer): a position at a price, one without (estimated_cost), cash, an untracked account, an unknown exchange, a bad date, an unknown kind, a blank line |
 
 Each fixture folder holds `input/` files and `expected/*.json`. A failing test prints the first differing field.
 
@@ -100,8 +101,9 @@ and an extra column reported), and another user
 seeing none of it; AC-5 (`ac5-reconciliation.spec.ts`) with `questrade/synthetic_reconciliation` for user I: a
 holdings file previewed as a snapshot (lines, "nothing is written to the ledger") and committed, the snapshot listed
 with its unresolved difference, the line-by-line comparison with the planted difference, accepting it with a note
-("Reconciled (1 accepted)"), removing the acceptance (the difference returns, the history keeps it), and another user
-seeing none of it. The stack's
+("Reconciled (1 accepted)"), removing the acceptance (the difference returns, the history keeps it), the history
+gap on the Accounts page closed by an opening-positions CSV, a snapshot typed in from a statement that reconciles and
+replaces the file's, and another user seeing none of it. The stack's
 portfolio-api runs on the same fixed clock (`API_NOW`). After Playwright, `scripts/e2e.sh` checks that every stored original is
 byte-identical to one of the fixture files and read-only (AC-2, D-12).
 

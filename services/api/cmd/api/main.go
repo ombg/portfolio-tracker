@@ -84,7 +84,7 @@ func run() error {
 			Accounts: &accounts.Store{Pool: pool}, Imports: &imports.Store{Pool: pool}, Importer: imp,
 			Holdings: &holdings.Store{Pool: pool, Market: md, Now: cfg.Now}, MarketData: md,
 			Overrides: &overrides.Store{Pool: pool, Now: cfg.Now}, Performance: perf,
-			Reconcile: &reconcile.Store{Pool: pool},
+			Reconcile: &reconcile.Store{Pool: pool}, Now: cfg.Now,
 		}),
 		ReadHeaderTimeout: 10 * time.Second,
 	}

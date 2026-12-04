@@ -1,0 +1,19 @@
+{
+  "_comment": "D-24 history check, worked by hand (data-quality.md). Synthetic (D-20). Account G opened 2024-01-01; its export starts 2024-03-15 (74 days later: history_gap_start) and sells 10 QZHG on 2024-04-01 that it never bought (negative_holding since 2024-04-01, quantity -10). Account H opened 2024-03-01 with a first transaction 2024-04-01 (31 days: no gap). The opening-positions CSV (opening-positions.csv) adds TRANSFER_IN 10 QZHG at 5.00 and 100.00 CAD on 2024-01-01: the first transaction is then on the opening date and the sale is covered, so G has no issue left.",
+  "accounts": [{"id": "G", "opened_on": "2024-01-01"}, {"id": "H", "opened_on": "2024-03-01"}, {"id": "N", "opened_on": null}],
+  "ledger": [
+    {"id": "g1", "account": "G", "type": "DEPOSIT", "date": "2024-03-15", "net_amount": "500", "currency": "CAD"},
+    {"id": "g2", "account": "G", "type": "SELL", "date": "2024-04-01", "security": "QZHG", "quantity": "-10", "price": "6", "net_amount": "60", "currency": "CAD"},
+    {"id": "h1", "account": "H", "type": "DEPOSIT", "date": "2024-04-01", "net_amount": "100", "currency": "CAD"},
+    {"id": "n1", "account": "N", "type": "DEPOSIT", "date": "2025-01-01", "net_amount": "100", "currency": "CAD"}
+  ],
+  "opening": [
+    {"id": "o1", "account": "G", "type": "TRANSFER_IN", "date": "2024-01-01", "security": "QZHG", "quantity": "10", "price": "5", "gross_amount": "50", "net_amount": "0", "currency": "CAD"},
+    {"id": "o2", "account": "G", "type": "TRANSFER_IN", "date": "2024-01-01", "net_amount": "100", "currency": "CAD"}
+  ],
+  "expected_before": [
+    {"kind": "history_gap_start", "account": "G", "opened_on": "2024-01-01", "first_transaction": "2024-03-15", "days": 74},
+    {"kind": "negative_holding", "account": "G", "security": "QZHG", "since": "2024-04-01", "quantity": "-10"}
+  ],
+  "expected_after": []
+}
