@@ -1,6 +1,6 @@
 # Decisions and PRD review
 
-Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23). D-41 confirmed 2026-12-01 (Q-24). D-42 and D-43 confirmed 2026-12-01 (Q-25).
+Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23). D-41 confirmed 2026-12-01 (Q-24). D-42 and D-43 confirmed 2026-12-01 (Q-25). D-44 confirmed 2026-12-03 (Q-26).
 Source of requirements: `chatgpt/docs/portfolio-tracker-requirements.md` (the PRD).
 This file records (a) where the PRD needs clarification or a change and (b) every design decision taken to satisfy it.
 Each decision has an ID; specs reference them as `D-n`. Superseded decisions stay here, marked as such.
@@ -541,7 +541,7 @@ Proposed 2026-12-01 for M7 from Oliver's answer to Q-25 (1); confirmed 2026-12-0
 - RLS as everywhere (D-1): another user's security is "not a security in your ledger", in the batch and in a file.
 
 ### D-44 Reconciliation in M8
-Proposed 2026-12-02 for M8 (issues #42-#47), for Oliver's review (Q-26).
+Proposed 2026-12-02 for M8 (issues #42-#47); confirmed by Oliver 2026-12-03 (Q-26).
 - **Snapshot files go through the import flow.** A holdings file is uploaded on the Imports page like an activity
   export; the importer recognises it by its shape (Questrade: an XLSX with sheets Balances and Positions;
   Wealthsimple: a CSV whose header starts with `Account Name`) and stages it as a batch of kind `snapshot`, so the
@@ -575,7 +575,4 @@ Proposed 2026-12-02 for M8 (issues #42-#47), for Oliver's review (Q-26).
 
 ## Open questions
 
-- **Q-26** Confirm D-44 (reconciliation in M8): snapshot files through the import flow, one staged row per line,
-  the parse check against the broker's totals, a newer snapshot of the same account and day superseding the
-  older one, an accepted difference holding only for the delta it was accepted at, opening positions as a CSV upload
-  that replaces an account's earlier ones, and history checks computed on request.
+None.
