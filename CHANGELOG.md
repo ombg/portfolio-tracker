@@ -2,6 +2,42 @@
 
 Releases are tagged `ver-x.y.z` on `main` (`CONTRIBUTING.md`). Newest first.
 
+## ver-0.8.0 (2026-12-03)
+M8 Reconciliation: AC-5 passes in the browser (Chromium, Firefox, WebKit). Broker holdings files and typed-in
+statements are compared with the replayed ledger, opening positions fill history before the first export, and the
+database and stored originals are backed up nightly (D-44, D-18).
+- `make smoke-private` vs holdings files (#46): the sealed smoke run also recognises holdings files and an
+  `opening-positions.csv`, replays each account's activity rows to its newest holdings file and prints, per numbered
+  account, how many positions and cash balances match, PASS or FAIL with counts per kind of difference, and the
+  error rows left out. Counts only, as before (D-20).
+- Nightly backups and restore (#45, D-18): a `backup` service (on the `postgres:16` image) writes `pg_dump -Fc` and
+  a copy of the stored originals to `BACKUP_DIR/YYYY-MM-DD` at `BACKUP_AT` in `BACKUP_TZ`, with a MANIFEST, kept 30
+  days. `make backup` runs one now; `make restore DATE=...` stops the writing services, checks the dump against its
+  MANIFEST and restores in one transaction. `make backup-test` proves a backup and restore end to end and is part
+  of `make test`.
+- Opening positions, manual snapshots and history checks (#43, FR-4, D-24, D-31, D-44): the opening-positions CSV is
+  uploaded on Imports (batch kind `opening`) and commits TRANSFER_IN rows with origin `opening_balance`; without a
+  price the cost is the day's market value, labelled estimated. A newer file for the account voids the earlier
+  opening rows through corrections. Snapshots can be typed in from a statement ("Enter a snapshot",
+  `POST /api/snapshots`). History checks (`history_gap_start`, `negative_holding`, `GET /api/quality`) are computed
+  on request and shown as badges on the Accounts page.
+- E2E for reconciliation (#47, AC-5): `ac5-reconciliation.spec.ts` with a ninth synthetic user per browser and
+  `testdata/questrade/synthetic_reconciliation` (numbers worked by hand in its README): the snapshot upload and
+  preview, one planted quantity difference, accepting and removing it with the history kept, the history-gap badge
+  cleared by opening positions, a typed snapshot superseding the file's, and isolation between users.
+- Reconciliation (#44, FR-4, D-11, D-44): holdings files are uploaded on Imports like any export and staged as a
+  batch of kind `snapshot` (original kept, duplicates rejected, untracked accounts skipped, tracked accounts missing
+  from the file counted as `not_in_snapshot`); commit writes `broker_snapshots` and `snapshot_lines`, never ledger
+  rows, and a newer snapshot of the same account and day supersedes the older one. `internal/reconcile` replays the
+  ledger to the snapshot's day and compares quantity per security and cash per currency within per-account
+  tolerances. A difference is accepted with a note and holds only while the delta stays the same. The
+  Reconciliation page (nav "Reconciliation") lists snapshots; the snapshot page shows the lines, accept and remove,
+  and the acceptance history.
+- Snapshot parsers (#42, D-44): Questrade Investment Summary (XLSX, as-of date from the file name, two cash lines
+  per Balances row, cash plus market value checked against Total Equity within 0.05, else `total_mismatch`) and
+  the Wealthsimple holdings report (CSV, as-of date from the footer in Toronto time, listing from the MIC). Golden
+  fixtures `testdata/snapshots/questrade_summary` and `testdata/snapshots/wealthsimple_holdings`.
+
 ## ver-0.7.0 (2026-12-01)
 M7 Diversification: AC-10, AC-11 and AC-13 (classification) pass in the browser (Chromium, Firefox, WebKit).
 Allocation by sector, region, currency and the other dimensions, concentration, targets and drift, and
