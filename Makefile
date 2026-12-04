@@ -1,4 +1,4 @@
-.PHONY: up down test web-check importer-test importer-lock market-data-test market-data-lock market-probe e2e smoke-private generate sqlc-check migrate logs
+.PHONY: up down test backup restore backup-test web-check importer-test importer-lock market-data-test market-data-lock market-probe e2e smoke-private generate sqlc-check migrate logs
 
 SQLC = docker run --rm -v "$(CURDIR)":/src -w /src/services/api sqlc/sqlc:1.31.1
 
@@ -9,8 +9,20 @@ down:
 	docker compose down
 
 # Parser, calculation, database and API tests. Database tests start Postgres with testcontainers (needs Docker).
-test: sqlc-check web-check importer-test market-data-test
+test: sqlc-check web-check importer-test market-data-test backup-test
 	cd services/api && go vet ./... && go test -count=1 ./...
+
+# One backup now into ./backups/YYYY-MM-DD (D-18); the backup service also runs nightly.
+backup: .env
+	docker compose run --rm --no-deps backup now
+
+# Restores ./backups/$(DATE): stops the services that write, restores the database and files, starts them (D-18).
+restore: .env
+	./scripts/restore.sh $(DATE)
+
+# A backup and its restore, end to end, on a throwaway stack (scripts/backup-test.sh).
+backup-test:
+	./scripts/backup-test.sh
 
 # Importer tests (pytest in Docker) against a throwaway migrated Postgres (scripts/importer-test.sh).
 importer-test:

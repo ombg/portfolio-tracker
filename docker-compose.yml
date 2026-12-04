@@ -1,5 +1,4 @@
-# Local stack (specs/architecture.md): database, portfolio-api, importer, market-data and web (Caddy + SPA).
-# backup joins in a later milestone.
+# Local stack (specs/architecture.md): database, portfolio-api, importer, market-data, web (Caddy + SPA) and backup.
 #
 # Networks (D-39): every service is on `backend`, which has no route to the internet. Only market-data is also on
 # `egress` (Yahoo, Bank of Canada) and only web on `edge`, which publishes its port on 127.0.0.1.
@@ -96,6 +95,27 @@ services:
     networks: [backend, edge]
     ports:
       - "127.0.0.1:${WEB_PORT:-8080}:80"
+
+  # Nightly pg_dump and a copy of the uploaded originals into ./backups/YYYY-MM-DD (git-ignored), 30 days kept (D-18).
+  # `make backup` runs one now; `make restore DATE=YYYY-MM-DD` restores one (scripts/restore.sh).
+  backup:
+    build:
+      context: services/backup
+    environment:
+      PGHOST: db
+      PGUSER: portfolio
+      PGDATABASE: portfolio
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      TZ: ${BACKUP_TZ:-America/Toronto}
+      BACKUP_AT: ${BACKUP_AT:-02:00}
+    volumes:
+      - files:/data/files  # read for backups; written only by a restore, with the writers stopped
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    networks: [backend]
 
 volumes:
   pgdata:

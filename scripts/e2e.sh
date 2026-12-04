@@ -32,6 +32,7 @@ trap cleanup EXIT
   echo "MARKET_DB_PASSWORD=$(openssl rand -hex 24)"
   echo "SERVICE_TOKEN=$(openssl rand -hex 32)"
   echo "WEB_PORT=$PORT"
+  echo "BACKUP_DIR=$TMP/backups"  # the backup service runs too; keep it out of the repository's ./backups
 } > "$ENV_FILE"
 
 echo "Starting stack $PROJECT on http://localhost:$PORT"

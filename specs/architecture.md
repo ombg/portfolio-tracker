@@ -445,6 +445,7 @@ services/web/             React app + Caddyfile
 services/api/             Go module (cmd/api, cmd/ptctl, internal/...)
 services/importer/        Python package (parsers/questrade.py, parsers/wealthsimple.py)
 services/market-data/     Python package (providers/yahoo.py, providers/boc.py, calendar.py, stale.py)
+services/backup/          backup.sh on the postgres image (D-18)
 testdata/                 golden fixtures (see specs/testing.md)
 docker-compose.yml, Makefile, .env.example
 data/                     private real exports (git-ignored, D-20)
@@ -454,8 +455,9 @@ backups/                  nightly backups (git-ignored, D-18)
 ## Configuration
 `.env`: `POSTGRES_PASSWORD`, `SERVICE_TOKEN` (at least 32 bytes), `IMPORTER_DB_PASSWORD` and `MARKET_DB_PASSWORD`
 (at least 24 characters each), `SESSION_SECRET`, `MARKET_DATA_PROVIDER` (`yahoo` default, `off`),
-`REPORTING_CURRENCY_DEFAULT=CAD`, `FILES_DIR=/data/files`, `TZ_MARKET=America/Toronto`.
-Volumes: `pgdata`, `files` (mounted only into the importer).
+`REPORTING_CURRENCY_DEFAULT=CAD`, `FILES_DIR=/data/files`, `TZ_MARKET=America/Toronto`, and for backups
+`BACKUP_DIR` (`./backups`), `BACKUP_AT` (`02:00`), `BACKUP_TZ` (`America/Toronto`).
+Volumes: `pgdata`, `files` (mounted into the importer, and into backup, which writes it only during a restore).
 
 portfolio-api reads `DATABASE_URL` (owner connection, built by Compose from `POSTGRES_PASSWORD`), `MIGRATIONS_DIR`
 (default `/migrations`, baked into the image from `db/migrations`), `LISTEN_ADDR` (default `:8080`),
@@ -482,9 +484,18 @@ that could read user data. `make market-data-lock` locks its dependencies like t
 `docker-compose.e2e.yml` switches it to recorded responses and a fixed clock for `make e2e`.
 
 ## Backups (D-18)
-A `backup` container runs nightly at 02:00 local time: `pg_dump -Fc` and a copy of the `files` volume into
-`./backups/YYYY-MM-DD/` on the host (git-ignored), deleting folders older than 30 days.
-Restore: `make restore DATE=YYYY-MM-DD` stops the API, runs `pg_restore --clean`, copies files back, restarts.
+A `backup` service (`services/backup`, the `postgres:16` image with `backup.sh`) runs nightly at `BACKUP_AT`
+(default 02:00) in `BACKUP_TZ` (default America/Toronto): `pg_dump -Fc` of the database (as the owner, so RLS does
+not filter it) and a copy of the `files` volume into `BACKUP_DIR/YYYY-MM-DD/` (default `./backups`, git-ignored),
+with a `MANIFEST` (time, the dump's SHA-256, number of files). A backup is written to a temporary folder and moved
+into place once complete, so a failed run never leaves a half backup under a date; a second run on the same day
+replaces that day's. Folders named `YYYY-MM-DD` older than 30 days (`BACKUP_KEEP_DAYS`) are deleted; nothing else
+in the folder is touched. `make backup` runs one now.
+Restore: `make restore DATE=YYYY-MM-DD` (`scripts/restore.sh`) stops web, api, importer and market-data, checks the
+dump against its MANIFEST (a mismatch restores nothing), runs `pg_restore --clean --if-exists --single-transaction`,
+replaces the files volume's content with the backup's, and starts the services again. `make backup-test`
+(`scripts/backup-test.sh`, part of `make test`) does a backup and its restore on a throwaway stack with synthetic
+data and checks that the restored rows and files equal the backup's.
 
 ## Private data (D-20)
 `data/` holds real exports and the account inventory and is git-ignored. Nothing from it goes into code, specs,
