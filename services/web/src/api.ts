@@ -109,11 +109,15 @@ export type RowStatus = "ok" | "warning" | "error" | "duplicate" | "skipped" | "
 export const ROW_STATUSES: RowStatus[] = ["error", "warning", "ok", "duplicate", "skipped", "excluded"];
 
 // Row counts per status; a failed batch carries `failure` instead; committed batches add inserted/duplicate.
-export type ImportCounts = Partial<Record<RowStatus | "inserted", number>> & { failure?: string };
+export type ImportCounts = Partial<Record<RowStatus | "inserted" | "snapshots" | "lines" | "replaced", number>> & {
+  failure?: string;
+  not_in_snapshot?: string[]; // snapshot batches: tracked accounts the file does not list (D-44)
+};
 
 export interface ImportSummary {
   id: string;
   status: ImportStatus;
+  kind: "activities" | "snapshot" | "opening"; // snapshot: a broker holdings file; opening: opening positions (D-44)
   broker: Broker;
   target_account_id: string | null;
   accounts: { id: string; name: string }[];
@@ -151,6 +155,12 @@ export interface NormalizedRow {
   net_amount?: string;
   currency?: string;
   untracked_account?: UntrackedProposal;
+  // Snapshot lines (import-snapshots.md, Staged line).
+  as_of?: string;
+  line?: "position" | "cash";
+  cash?: string | null;
+  broker_market_value?: string | null;
+  value_currency?: string | null;
 }
 
 export interface UntrackedProposal {
@@ -188,6 +198,78 @@ export interface CommitResult {
   inserted: number;
   duplicate: number;
   linked_transfers: number;
+  snapshots?: number;
+  lines?: number;
+  replaced?: number; // opening batch: earlier opening rows it voided (D-24)
+}
+
+// Reconciliation (FR-4, AC-5, D-11, D-44): a broker snapshot against the ledger replayed to its day.
+export type ReconcileStatus = "matched" | "quantity_difference" | "cash_difference" | "missing_in_ledger" | "missing_in_snapshot";
+export interface ReconcileCounts {
+  matched: number;
+  accepted: number;
+  unresolved: number;
+}
+export interface SnapshotSummary {
+  id: string;
+  account: { id: string; name: string };
+  as_of: string;
+  source: "import" | "manual";
+  file_name: string | null;
+  import_id: string | null;
+  note: string | null;
+  created_at: string;
+  superseded_at: string | null;
+  counts: ReconcileCounts;
+  status: "reconciled" | "differences";
+}
+export interface Acceptance {
+  id: string;
+  security: { id: string; symbol: string | null; name: string } | null;
+  currency: string;
+  accepted_delta: string;
+  note: string;
+  created_at: string;
+  superseded_at: string | null;
+}
+export interface ReconcileLine {
+  kind: "position" | "cash";
+  security: { id: string; symbol: string | null; name: string } | null;
+  currency: string | null;
+  snapshot: string | null;
+  ledger: string;
+  delta: string;
+  status: ReconcileStatus;
+  accepted: boolean;
+  acceptance: Acceptance | null;
+  stale_acceptance: boolean;
+  broker_market_value: string | null;
+  value_currency: string | null;
+  source_row_no: number | null;
+}
+// History checks (D-24): an export that starts long after the account opened, and a position the history cannot
+// explain.
+export interface QualityIssue {
+  kind: "history_gap_start" | "negative_holding";
+  account: { id: string; name: string };
+  security: { id: string; name: string; symbol?: string } | null;
+  opened_on?: string;
+  first_transaction?: string;
+  days?: number;
+  since?: string;
+  quantity?: string;
+}
+export interface ManualSnapshotLine {
+  security_id?: string;
+  quantity?: string;
+  currency?: string;
+  cash?: string;
+}
+
+export interface SnapshotDetail extends SnapshotSummary {
+  tolerances: { quantity: string; cash: string };
+  lines: ReconcileLine[];
+  acceptances: Acceptance[];
 }
 
 export type RowEdit = Partial<{
@@ -750,6 +832,15 @@ export const api = {
   createClassificationOverride: (input: { security_id: string; field: ClassField; value: string; reason: string }) =>
     request<ClassificationOverride>("POST", "/api/overrides/classification", input),
   removeClassificationOverride: (id: string) => request<void>("DELETE", `/api/overrides/classification/${id}`),
+  snapshots: () =>
+    request<{ snapshots: SnapshotSummary[] }>("GET", "/api/reconciliation").then((r) => r.snapshots),
+  snapshot: (id: string) => request<SnapshotDetail>("GET", `/api/reconciliation/snapshots/${id}`),
+  acceptDifference: (id: string, input: { security_id?: string; currency?: string; note: string }) =>
+    request<Acceptance>("POST", `/api/reconciliation/snapshots/${id}/accept`, input),
+  removeAcceptance: (id: string) => request<void>("DELETE", `/api/reconciliation/acceptances/${id}`),
+  createSnapshot: (input: { account_id: string; as_of: string; note: string; lines: ManualSnapshotLine[] }) =>
+    request<SnapshotDetail>("POST", "/api/snapshots", input),
+  qualityIssues: () => request<{ issues: QualityIssue[] }>("GET", "/api/quality").then((r) => r.issues),
   classifications: () =>
     request<{ securities: SecurityClassification[] }>("GET", "/api/classifications").then((r) => r.securities),
   readClassificationsCSV: (csv: string) => request<ClassificationCSVResult>("POST", "/api/classifications/csv", { csv }),

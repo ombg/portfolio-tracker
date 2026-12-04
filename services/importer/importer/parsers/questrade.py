@@ -58,6 +58,7 @@ SECURITY_TYPES_REQUIRED = {"BUY", "SELL", "DIVIDEND", "DISTRIBUTION", "SPLIT", "
 
 
 class QuestradeParser:
+    kind = "activities"
     broker = "questrade"
     name = "questrade-activities"
     version = "1"

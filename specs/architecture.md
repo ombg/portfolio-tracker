@@ -145,6 +145,28 @@ M7 screens (D-42):
   changes are loaded into the cells, its problems listed by line, ignored columns named); one reason, "Save N
   changes", "Discard edits". A rejected batch lists each problem by security and field.
 
+M8 screens (D-44):
+- Imports: a holdings file is uploaded like an activity export and tagged "holdings snapshot" in the history and
+  the preview. Its preview lists the lines (as-of date, account, Position or Cash, security, quantity, cash or the
+  broker's market value), says that the lines are saved as a snapshot and nothing goes to the ledger, and names
+  tracked accounts the file does not list ("Not in this snapshot"). Untracked accounts, fixes and exclusions work
+  as for activities.
+- Reconciliation page (route `#/reconciliation`, nav "Reconciliation"): every snapshot, newest day first, with
+  account, source (file or "Entered by you"), result ("Reconciled", "Reconciled (n accepted)", or "n differences"
+  flagged unresolved) and matched lines; a replaced snapshot is muted and tagged "replaced". A snapshot
+  (`#/reconciliation/<id>`): its file link, tolerances, the result, and a line per security and cash currency with
+  broker and ledger figures, the difference (ledger - broker), the status, and the resolution: "Accept" with a
+  required note for an unresolved line; an accepted line shows its note and "Remove"; an acceptance whose difference
+  has changed says so and the line is unresolved again. "Accepted differences" lists every acceptance, removed ones
+  included. A replaced snapshot is read-only.
+- Reconciliation, "Enter a snapshot": account, as-of date (not after today), note, and lines (Cash with currency and
+  amount, or Security from the ledger with its quantity; add and remove); saving opens the new snapshot.
+- Imports: an opening-positions CSV is tagged "opening positions"; its preview says the rows are written as
+  transfers in and replace the accounts' earlier opening positions; after commit: "n opening positions written to
+  the ledger; m earlier ones replaced (kept as voided rows)".
+- Accounts: under an account's name, its history issues (D-24): "history gap" (first transaction, days after the
+  opening date, what to import) and "negative holding" (security, the day it went below zero, quantity now).
+
 ### Allocation API (FR-11, D-42)
 - `GET /api/allocation?scope=` -> `{scope, as_of, currency, accounts[], securities[], total (null when nothing has a
   value), excluded: [{kind, account_id, security_id?, label, reason, currency?, amount?}], dimensions: [{key,
@@ -328,6 +350,38 @@ only in the log); without `SERVICE_TOKEN` configured, uploads and corrections an
   nothing to commit, `unresolved_securities` with `rows: [{row, reason}]` (nothing is written). After commit, each
   `ok`/`warning` row in `GET /api/imports/{id}` has `outcome` (`inserted`, `duplicate`) and `transaction_id`.
 
+### Reconciliation API (FR-4, AC-5, D-11, D-44)
+- A holdings file goes through the Import API: the importer recognises it by shape and stages a batch of kind
+  `snapshot`; `GET /api/imports[/{id}]` gains `kind` (`activities`, `snapshot`). Committing it writes one
+  `broker_snapshots` row per account and as-of date with its `snapshot_lines` (two lines of one security in a file
+  are added together) and nothing to the ledger; a newer snapshot of the same account and day supersedes the older.
+  The result has `snapshots` and `lines` (also in the batch counts), and securities are placed as for activities
+  (409 `unresolved_securities` likewise).
+- `GET /api/reconciliation` -> `{snapshots: [{id, account {id, name}, as_of, source, file_name, import_id, note,
+  created_at, superseded_at, counts {matched, accepted, unresolved}, status (reconciled, differences)}]}`: every
+  snapshot of the caller, active and superseded, newest day first.
+- `GET /api/reconciliation/snapshots/{id}` -> the summary plus `tolerances {quantity, cash}`, `lines: [{kind
+  (position, cash), security {id, symbol, name} | null, currency | null, snapshot (null: not in it), ledger, delta,
+  status, accepted, acceptance | null, stale_acceptance, broker_market_value, value_currency, source_row_no}]` and
+  `acceptances` (all, removed ones included). 404 for a missing or another user's snapshot.
+- `POST /api/reconciliation/snapshots/{id}/accept` `{security_id | currency, note}` -> 201 with the acceptance at
+  the line's current delta; it supersedes an earlier one of the line. 422 `validation_failed` with `field`: `note`
+  (blank, over 500), `security_id` (neither or both given, no such line, the line matches), `snapshot` (replaced).
+- `DELETE /api/reconciliation/acceptances/{id}` -> 204 (superseded, NFR-3); 404 for a missing, removed or another
+  user's acceptance.
+- `POST /api/snapshots` `{account_id, as_of, note?, lines: [{security_id, quantity} | {currency, cash}]}` -> 201
+  with the snapshot as `GET .../snapshots/{id}` gives it (source `manual`); it supersedes the active snapshot of the
+  account and day. 422 `validation_failed` with `field`: `account_id` (not the caller's), `as_of` (not a date, after
+  today in America/Toronto), `note` (over 500), `lines` (none, over 500), `lines[i]` (neither or both kinds, a
+  quantity not above 0, a security not in the caller's ledger, an unknown currency, the same security or currency
+  twice). A security line takes the security's trading currency.
+- `GET /api/quality` -> `{issues: [{kind (history_gap_start, negative_holding), account {id, name}, security {id,
+  name, symbol} | null, opened_on, first_transaction, days, since, quantity}]}` for the caller's accounts that are
+  not archived (D-24).
+- An opening-positions CSV goes through the Import API as a batch of kind `opening`; its commit writes TRANSFER_IN
+  rows with origin `opening_balance`, voids the accounts' earlier opening rows and reports `replaced` (also in the
+  batch counts).
+
 ### importer internal API
 Every `/internal/*` call except health needs `X-Service-Token` (compared in constant time) and, for user data,
 `X-User-Id`; the importer opens one transaction per request as `pt_importer` with that `app.user_id` and refuses to
@@ -391,6 +445,7 @@ services/web/             React app + Caddyfile
 services/api/             Go module (cmd/api, cmd/ptctl, internal/...)
 services/importer/        Python package (parsers/questrade.py, parsers/wealthsimple.py)
 services/market-data/     Python package (providers/yahoo.py, providers/boc.py, calendar.py, stale.py)
+services/backup/          backup.sh on the postgres image (D-18)
 testdata/                 golden fixtures (see specs/testing.md)
 docker-compose.yml, Makefile, .env.example
 data/                     private real exports (git-ignored, D-20)
@@ -400,8 +455,9 @@ backups/                  nightly backups (git-ignored, D-18)
 ## Configuration
 `.env`: `POSTGRES_PASSWORD`, `SERVICE_TOKEN` (at least 32 bytes), `IMPORTER_DB_PASSWORD` and `MARKET_DB_PASSWORD`
 (at least 24 characters each), `SESSION_SECRET`, `MARKET_DATA_PROVIDER` (`yahoo` default, `off`),
-`REPORTING_CURRENCY_DEFAULT=CAD`, `FILES_DIR=/data/files`, `TZ_MARKET=America/Toronto`.
-Volumes: `pgdata`, `files` (mounted only into the importer).
+`REPORTING_CURRENCY_DEFAULT=CAD`, `FILES_DIR=/data/files`, `TZ_MARKET=America/Toronto`, and for backups
+`BACKUP_DIR` (`./backups`), `BACKUP_AT` (`02:00`), `BACKUP_TZ` (`America/Toronto`).
+Volumes: `pgdata`, `files` (mounted into the importer, and into backup, which writes it only during a restore).
 
 portfolio-api reads `DATABASE_URL` (owner connection, built by Compose from `POSTGRES_PASSWORD`), `MIGRATIONS_DIR`
 (default `/migrations`, baked into the image from `db/migrations`), `LISTEN_ADDR` (default `:8080`),
@@ -428,9 +484,18 @@ that could read user data. `make market-data-lock` locks its dependencies like t
 `docker-compose.e2e.yml` switches it to recorded responses and a fixed clock for `make e2e`.
 
 ## Backups (D-18)
-A `backup` container runs nightly at 02:00 local time: `pg_dump -Fc` and a copy of the `files` volume into
-`./backups/YYYY-MM-DD/` on the host (git-ignored), deleting folders older than 30 days.
-Restore: `make restore DATE=YYYY-MM-DD` stops the API, runs `pg_restore --clean`, copies files back, restarts.
+A `backup` service (`services/backup`, the `postgres:16` image with `backup.sh`) runs nightly at `BACKUP_AT`
+(default 02:00) in `BACKUP_TZ` (default America/Toronto): `pg_dump -Fc` of the database (as the owner, so RLS does
+not filter it) and a copy of the `files` volume into `BACKUP_DIR/YYYY-MM-DD/` (default `./backups`, git-ignored),
+with a `MANIFEST` (time, the dump's SHA-256, number of files). A backup is written to a temporary folder and moved
+into place once complete, so a failed run never leaves a half backup under a date; a second run on the same day
+replaces that day's. Folders named `YYYY-MM-DD` older than 30 days (`BACKUP_KEEP_DAYS`) are deleted; nothing else
+in the folder is touched. `make backup` runs one now.
+Restore: `make restore DATE=YYYY-MM-DD` (`scripts/restore.sh`) stops web, api, importer and market-data, checks the
+dump against its MANIFEST (a mismatch restores nothing), runs `pg_restore --clean --if-exists --single-transaction`,
+replaces the files volume's content with the backup's, and starts the services again. `make backup-test`
+(`scripts/backup-test.sh`, part of `make test`) does a backup and its restore on a throwaway stack with synthetic
+data and checks that the restored rows and files equal the backup's.
 
 ## Private data (D-20)
 `data/` holds real exports and the account inventory and is git-ignored. Nothing from it goes into code, specs,

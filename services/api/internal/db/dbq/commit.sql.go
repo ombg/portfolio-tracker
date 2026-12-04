@@ -111,7 +111,7 @@ func (q *Queries) CommitLock(ctx context.Context) error {
 }
 
 const getBatchForCommit = `-- name: GetBatchForCommit :one
-SELECT b.status, b.source_file_id, b.broker_id, b.counts,
+SELECT b.status, b.source_file_id, b.broker_id, b.counts, b.kind,
        (SELECT count(*) FROM imports.import_rows r WHERE r.batch_id = b.id AND r.status = 'error')::bigint AS errors
 FROM imports.import_batches b
 WHERE b.id = $1
@@ -123,6 +123,7 @@ type GetBatchForCommitRow struct {
 	SourceFileID uuid.UUID
 	BrokerID     uuid.UUID
 	Counts       []byte
+	Kind         string
 	Errors       int64
 }
 
@@ -134,6 +135,7 @@ func (q *Queries) GetBatchForCommit(ctx context.Context, id uuid.UUID) (GetBatch
 		&i.SourceFileID,
 		&i.BrokerID,
 		&i.Counts,
+		&i.Kind,
 		&i.Errors,
 	)
 	return i, err
@@ -228,8 +230,8 @@ INSERT INTO core.transactions (
     $8, $9, $10, $11, $12,
     $13, $14, $15, $16, $17,
     $18, $19, $20, $21,
-    $22, $23, 'import', $24, $25,
-    $26, $27, $28
+    $22, $23, $24, $25, $26,
+    $27, $28, $29
 )
 `
 
@@ -257,6 +259,7 @@ type InsertTransactionParams struct {
 	GroupID               *uuid.UUID
 	TransferStatus        *string
 	CounterpartyAccountID *uuid.UUID
+	Origin                string
 	SourceFileID          *uuid.UUID
 	SourceRowNo           *int32
 	ImportBatchID         *uuid.UUID
@@ -289,6 +292,7 @@ func (q *Queries) InsertTransaction(ctx context.Context, arg InsertTransactionPa
 		arg.GroupID,
 		arg.TransferStatus,
 		arg.CounterpartyAccountID,
+		arg.Origin,
 		arg.SourceFileID,
 		arg.SourceRowNo,
 		arg.ImportBatchID,
@@ -388,6 +392,33 @@ type MarkCommittedParams struct {
 func (q *Queries) MarkCommitted(ctx context.Context, arg MarkCommittedParams) error {
 	_, err := q.db.Exec(ctx, markCommitted, arg.Counts, arg.ID)
 	return err
+}
+
+const openingRows = `-- name: OpeningRows :many
+SELECT l.id FROM core.v_ledger l
+WHERE l.origin = 'opening_balance' AND l.account_id = ANY($1::uuid[])
+ORDER BY l.id
+`
+
+// The opening positions still in the ledger for these accounts (D-24): a new opening file replaces them.
+func (q *Queries) OpeningRows(ctx context.Context, accountIds []uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, openingRows, accountIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const securityByListing = `-- name: SecurityByListing :many

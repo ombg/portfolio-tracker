@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { TYPE_LABELS, api, type Account } from "./api";
+import { TYPE_LABELS, api, type Account, type QualityIssue } from "./api";
 import { AccountForm } from "./AccountForm";
 
 type Editing = { mode: "create" } | { mode: "edit"; account: Account } | null;
@@ -12,6 +12,9 @@ export function AccountsPage() {
     queryKey: ["accounts", includeArchived],
     queryFn: () => api.accounts(includeArchived),
   });
+  const issues = useQuery({ queryKey: ["quality"], queryFn: api.qualityIssues });
+  const byAccount = new Map<string, QualityIssue[]>();
+  for (const i of issues.data ?? []) byAccount.set(i.account.id, [...(byAccount.get(i.account.id) ?? []), i]);
 
   return (
     <section>
@@ -63,6 +66,11 @@ export function AccountsPage() {
                 <td>
                   {a.name}
                   {a.management === "robo" && <span className="tag">Managed, account-level only</span>}
+                  {(byAccount.get(a.id) ?? []).map((i) => (
+                    <div key={i.kind + (i.security?.id ?? "")} className="msg msg-warning">
+                      <IssueText issue={i} />
+                    </div>
+                  ))}
                 </td>
                 <td>{a.broker.name}</td>
                 <td>{TYPE_LABELS[a.type]}</td>
@@ -80,5 +88,24 @@ export function AccountsPage() {
         </table>
       )}
     </section>
+  );
+}
+
+// D-24: what the history check found, and how to fix it.
+function IssueText({ issue: i }: { issue: QualityIssue }) {
+  if (i.kind === "history_gap_start") {
+    return (
+      <>
+        <span className="tag flag">history gap</span> The first transaction ({i.first_transaction}) is {i.days} days
+        after the account opened ({i.opened_on}): import a fuller export or opening positions.
+      </>
+    );
+  }
+  const sec = i.security ? (i.security.symbol ?? i.security.name) : "a security";
+  return (
+    <>
+      <span className="tag flag">negative holding</span> {sec} went below zero on {i.since} (now {i.quantity}): a sale
+      without its purchase in the history. The position is left out of totals.
+    </>
   );
 }

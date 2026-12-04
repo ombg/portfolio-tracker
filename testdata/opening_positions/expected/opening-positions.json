@@ -1,0 +1,12 @@
+{
+  "_comment": "Expected rows for input/opening-positions.csv (specs/data-quality.md, Opening positions; D-24, D-31), written by hand. Fields not listed take the defaults in services/importer/tests/golden.py; net_amount is \"0\" on positions (no cash moves). natural_key is checked separately.",
+  "rows": [
+    {"row_no": 2, "status": "ok", "normalized": {"account_id": "20000000-0000-0000-0000-000000000001", "type": "TRANSFER_IN", "trade_date": "2021-01-15", "security": {"symbol": "QZOP", "exchange": "TSX", "trading_currency": "CAD"}, "quantity": "100", "price": "20", "gross_amount": "2000", "net_amount": "0", "currency": "CAD"}},
+    {"row_no": 3, "status": "warning", "messages": [["warning", "estimated_cost"]], "normalized": {"account_id": "20000000-0000-0000-0000-000000000001", "type": "TRANSFER_IN", "trade_date": "2021-01-15", "security": {"symbol": "ZZOP", "exchange": "US", "trading_currency": "USD"}, "quantity": "5", "net_amount": "0", "currency": "USD"}},
+    {"row_no": 4, "status": "ok", "normalized": {"account_id": "20000000-0000-0000-0000-000000000001", "type": "TRANSFER_IN", "trade_date": "2021-01-15", "net_amount": "12.34", "currency": "CAD"}},
+    {"row_no": 5, "status": "skipped", "messages": [["info", "untracked_account"]], "untracked": {"number": "90000009", "account_type": null, "proposed_type": "OTHER", "proposed_management": "self_directed"}},
+    {"row_no": 6, "status": "error", "messages": [["error", "unknown_symbol"]], "normalized": null},
+    {"row_no": 7, "status": "error", "messages": [["error", "bad_date"]], "normalized": null},
+    {"row_no": 9, "status": "error", "messages": [["error", "bad_kind"]], "normalized": null}
+  ]
+}

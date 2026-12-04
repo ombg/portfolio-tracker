@@ -12,24 +12,26 @@ import (
 )
 
 type CoreAccount struct {
-	ID             uuid.UUID
-	UserID         uuid.UUID
-	PortfolioID    uuid.UUID
-	BrokerID       uuid.UUID
-	ExternalNumber *string
-	Name           string
-	Type           string
-	IsRegistered   bool
-	BaseCurrency   string
-	Status         string
-	Management     string
-	AnalysisLevel  string
-	OpenedOn       *time.Time
-	ClosedOn       *time.Time
-	Notes          *string
-	MigrationMeta  []byte
-	CreatedAt      time.Time
-	UpdatedAt      time.Time
+	ID                     uuid.UUID
+	UserID                 uuid.UUID
+	PortfolioID            uuid.UUID
+	BrokerID               uuid.UUID
+	ExternalNumber         *string
+	Name                   string
+	Type                   string
+	IsRegistered           bool
+	BaseCurrency           string
+	Status                 string
+	Management             string
+	AnalysisLevel          string
+	OpenedOn               *time.Time
+	ClosedOn               *time.Time
+	Notes                  *string
+	MigrationMeta          []byte
+	CreatedAt              time.Time
+	UpdatedAt              time.Time
+	ReconcileQtyTolerance  decimal.Decimal
+	ReconcileCashTolerance decimal.Decimal
 }
 
 type CoreAllocationTarget struct {
@@ -46,6 +48,19 @@ type CoreBroker struct {
 	ID   uuid.UUID
 	Code string
 	Name string
+}
+
+type CoreBrokerSnapshot struct {
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	AccountID     uuid.UUID
+	AsOf          time.Time
+	Source        string
+	SourceFileID  *uuid.UUID
+	ImportBatchID *uuid.UUID
+	Note          *string
+	CreatedAt     time.Time
+	SupersededAt  *time.Time
 }
 
 type CoreCurrency struct {
@@ -132,6 +147,18 @@ type CoreRecalcQueue struct {
 	EnqueuedAt time.Time
 }
 
+type CoreReconciliationAcceptance struct {
+	ID            uuid.UUID
+	UserID        uuid.UUID
+	SnapshotID    uuid.UUID
+	SecurityID    *uuid.UUID
+	Currency      string
+	AcceptedDelta decimal.Decimal
+	Note          string
+	CreatedAt     time.Time
+	SupersededAt  *time.Time
+}
+
 type CoreSecurity struct {
 	ID              uuid.UUID
 	Name            string
@@ -179,6 +206,21 @@ type CoreSession struct {
 	CreatedAt  time.Time
 	ExpiresAt  time.Time
 	LastSeenAt time.Time
+}
+
+type CoreSnapshotLine struct {
+	SnapshotID        uuid.UUID
+	LineNo            int32
+	UserID            uuid.UUID
+	SecurityID        *uuid.UUID
+	Currency          string
+	Quantity          decimal.NullDecimal
+	Cash              decimal.NullDecimal
+	BrokerPrice       decimal.NullDecimal
+	BrokerBookValue   decimal.NullDecimal
+	BrokerMarketValue decimal.NullDecimal
+	ValueCurrency     *string
+	SourceRowNo       *int32
 }
 
 type CoreTransaction struct {
@@ -281,6 +323,7 @@ type ImportsImportBatch struct {
 	Counts        []byte
 	CreatedAt     time.Time
 	CommittedAt   *time.Time
+	Kind          string
 }
 
 type ImportsImportRow struct {

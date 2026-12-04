@@ -24,7 +24,8 @@ Purpose: prove the numbers are right, not just that screens render (PRD amendmen
 | market-data tests | pytest with recorded HTTP responses (`testdata/market/recorded`) and a throwaway migrated Postgres, on the internal network only | Yahoo / Bank of Canada parsing as decimals, split-adjusted history undone, retries, partial failures, not-found symbols, TSX/NYSE holidays, stale detection, only symbols and dates in requests; refresh slots; intraday, close and backfill runs as `pt_market` (partial runs, upserts, only missing history fetched, pruning), catch-up, the internal API and the off switch | `make test` (`make market-data-test`) |
 | End-to-end | Playwright against `docker compose` | the 13 PRD acceptance criteria, clicked through in a browser with synthetic users and files | `make e2e`, before each milestone is closed |
 | Type check | `tsc` | the web app and Playwright tests compile | `make test` |
-| Private smoke test | `make smoke-private` (local only) | real exports in `data/` parse without crashing, with counts per account and status; the replayed ledger reconciling to the real holdings files follows in M8 | on Oliver's machine, on demand |
+| Backup and restore | `make backup-test` (`scripts/backup-test.sh`, in `make test`) | D-18: a backup of a throwaway stack with synthetic rows and an original, retention (a 30-day-old folder removed, other names kept), the data changed, a damaged dump refused, the restore bringing back exactly the backup's rows and files (counts and checksums), migrations still current | every change, in `make test` |
+| Private smoke test | `make smoke-private` (local only) | real exports in `data/` parse without crashing, with counts per account and status, and the replayed ledger against each account's newest holdings file (counts and PASS/FAIL only) | on Oliver's machine, on demand |
 
 ## Golden fixtures (`testdata/`)
 
@@ -37,8 +38,9 @@ Purpose: prove the numbers are right, not just that screens render (PRD amendmen
 | questrade/synthetic_performance | AC-6, AC-7 (D-40): a TFSA and a margin account, deposits, buys, a withdrawal -> values, net contributions, TWR and money-weighted returns per scope and period, worked by hand in its README |
 | questrade/synthetic_income | AC-9 end to end (user G): a CAD quarterly payer in a TFSA and a USD payer with withholding in a margin account, one USD payment without a Bank of Canada rate; expected income, yields and schedule in its README |
 | questrade/synthetic_diversification | AC-10, AC-11, AC-13 classification end to end (user H): an ETF and a bank stock on the TSX, a US stock, a position without a price, CAD and USD cash; expected allocation, overrides and targets in its README |
+| questrade/synthetic_reconciliation | AC-5 end to end (user I, D-44): an activity export of one TFSA, the broker's Investment Summary of the same day with one planted quantity difference, and an opening-positions CSV that closes the account's history gap; expected lines and results in its README |
 | market/recorded | provider responses for synthetic symbols in Yahoo and Bank of Canada formats: a split and a dividend to undo, a day without a trade, a missing BoC day, a 503 outage, an unknown symbol |
-| snapshots/questrade_summary, snapshots/wealthsimple_holdings | Balances/Positions parsing, footer as-of, untracked accounts skipped, cash lines |
+| snapshots/questrade_summary, snapshots/wealthsimple_holdings | D-44: Balances/Positions parsing (two cash lines per Balances row, `.UN` units, fractional quantity), the totals check (`total_mismatch` planted in RESP CAD), footer as-of crossing midnight into Toronto's next day, MIC listings, an unknown listing, untracked accounts skipped, a row without an account number |
 | synthetic/duplicates | commit (D-8, D-28, D-37): overlapping re-import, two legitimate identical trades, a third copy that is new, withholding linked through a duplicate dividend, an FX pair, a re-import where every row is a duplicate |
 | synthetic/avg_cost | buys, partial sell, DRIP, split as ratio and as delta, return of capital, USD with and without a broker rate, same-day buy and sell -> qty, avg cost, realized gain, income, cash |
 | synthetic/twr_flows | deposits/withdrawals mid-period, a full withdrawal (skipped day), a year boundary, a stale day, a two-year history -> TWR and money-weighted return per period (YTD, calendar year, since inception, annualised) to 1e-6, flags with day counts (D-40) |
@@ -52,7 +54,8 @@ Purpose: prove the numbers are right, not just that screens render (PRD amendmen
 | synthetic/xirr | textbook cash flows with known IRR (the spreadsheet documentation's XIRR example), a loss, same-day flows summed; one flow or one sign -> not available (D-5) |
 | synthetic/duplicates | re-import overlap and two legitimate identical trades (D-8) |
 | synthetic/stale_data | missing price/FX -> flags, no zeros |
-| synthetic/history_gap | sale before any buy, late first transaction -> negative_holding, history_gap_start, fixed by an opening-positions CSV |
+| synthetic/history_gap | D-24 (`internal/quality`): sale before any buy, a first transaction 74 days after opening -> negative_holding, history_gap_start; 31 days is no gap; fixed by its opening-positions rows (no issue left) |
+| opening_positions | D-24, D-31, D-44 (importer): a position at a price, one without (estimated_cost), cash, an untracked account, an unknown exchange, a bad date, an unknown kind, a blank line |
 
 Each fixture folder holds `input/` files and `expected/*.json`. A failing test prints the first differing field.
 
@@ -96,7 +99,12 @@ override and an exposure-region override on the security page (original kept, th
 moving the allocation, sector targets adding up to 90% (flagged) with variances in pp and CAD, the bulk editor and a
 CSV file (D-43: two cells saved under one reason, the export, a file that removes an override with an unknown symbol
 and an extra column reported), and another user
-seeing none of it. The stack's
+seeing none of it; AC-5 (`ac5-reconciliation.spec.ts`) with `questrade/synthetic_reconciliation` for user I: a
+holdings file previewed as a snapshot (lines, "nothing is written to the ledger") and committed, the snapshot listed
+with its unresolved difference, the line-by-line comparison with the planted difference, accepting it with a note
+("Reconciled (1 accepted)"), removing the acceptance (the difference returns, the history keeps it), the history
+gap on the Accounts page closed by an opening-positions CSV, a snapshot typed in from a statement that reconciles and
+replaces the file's, and another user seeing none of it. The stack's
 portfolio-api runs on the same fixed clock (`API_NOW`). After Playwright, `scripts/e2e.sh` checks that every stored original is
 byte-identical to one of the fixture files and read-only (AC-2, D-12).
 
@@ -104,18 +112,28 @@ byte-identical to one of the fixture files and read-only (AC-2, D-12).
 `make smoke-private` (`scripts/smoke-private.sh`, `importer/smoke.py`) runs the importer's parsers on everything in
 `data/`, on Oliver's machine only:
 1. accounts come from `data/accounts.md` (columns `Account Number`, `Type`, `Broker`); every `.csv`/`.xlsx` in
-   `data/questrade/` and `data/wealthsimple/` goes to that broker's parser, and files it refuses (holdings reports,
-   summaries) are counted as "not an activities export";
+   `data/questrade/` and `data/wealthsimple/` goes to that broker's snapshot parser when it is a holdings file
+   (recognised by shape, D-44: lines by status), else to its activities parser, and files that refuses are counted
+   as "not an activities export"; `data/opening-positions.csv`, when present, goes to the opening parser (D-24);
 2. per file: rows that would be added and rows the duplicate rule (D-8) would drop as already stored by an earlier
    file; per account: rows by status (ok / warning / error), plus unmapped rows and rows of untracked accounts; the
    importer's warning and error codes with counts; per broker: the ledger rows a commit of every file would hold;
 3. files and accounts are numbered ("file 2 of 3", "account 1 (RRSP)", the position in `accounts.md` and its type),
    never named: no account numbers, names, file names, dates, symbols or amounts, so the output is safe to paste
-   into a chat. A crashing parser is reported by exception type and source line only, and fails the run.
+   into a chat. A crashing parser is reported by exception type and source line only, and fails the run;
+4. reconciliation (#46): the ok and warning rows of every activity file (duplicates across files dropped, D-8) and
+   the opening positions are replayed per account up to its newest holdings file: quantity per symbol (buys,
+   transfers in and DRIP add; sales and transfers out take away; splits, symbol changes and journals as signed) and
+   cash per currency as the sum of net amounts. Per account: "positions m of n match, cash m of n match", PASS or
+   FAIL with the count per kind of difference (quantity differs, missing in the ledger, missing in the holdings
+   file, cash differs) and the error rows left out (a commit needs them fixed, so a difference next to them may only
+   mean "fix the preview"); per broker: accounts that match, and unmapped rows left out. Differences are reported,
+   not a failure of the run. Tolerances as D-11. This is a simplified replay (no transfer pools, a security is its
+   symbol): the app's reconciliation (`internal/reconcile`) is the reference.
 It runs in a throwaway importer container with `data/` mounted read-only, no network, a read-only file system and no
-database, so nothing from `data/` is written anywhere. `tests/test_smoke.py` runs it on the synthetic fixtures and
-checks that no value from them reaches the output. Excluded from CI. Replaying the ledger against the newest
-holdings files follows with reconciliation (M8).
+database, so nothing from `data/` is written anywhere. `tests/test_smoke.py` runs it on the synthetic fixtures
+(including `questrade/synthetic_reconciliation` with and without its opening positions) and checks that no value from
+them reaches the output. Excluded from CI.
 
 ## Continuous integration
 When a remote repo exists: GitHub Actions (or similar) runs `make test` on every push and `make e2e` on the main

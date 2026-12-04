@@ -68,18 +68,20 @@ def import_file(settings: Settings, parser: Parser, up: Upload) -> dict[str, Any
         source_file_id = _register_file(settings, conn, sha, up)
 
         ctx = _context(conn, broker_id, up.broker, up.account_id)
+        kind = getattr(parser, "kind", "activities")
         try:
             rows = parser.parse(up.data, up.filename, ctx)
             _check_rows(rows)
-            counts, status = _summary(rows)
+            counts, status = _summary(rows, kind, ctx)
         except ParseError as e:
             rows, counts, status = [], {"failure": str(e)}, "failed"
 
         batch_id = conn.execute(
             """INSERT INTO imports.import_batches
-                   (user_id, source_file_id, broker_id, account_id, parser, parser_version, status, counts)
-               VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
-            (up.user_id, source_file_id, broker_id, up.account_id, parser.name, parser.version, status, Jsonb(counts)),
+                   (user_id, source_file_id, broker_id, account_id, parser, parser_version, status, counts, kind)
+               VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id""",
+            (up.user_id, source_file_id, broker_id, up.account_id, parser.name, parser.version, status, Jsonb(counts),
+             kind),
         ).fetchone()["id"]
         with conn.cursor() as cur:
             cur.executemany(
@@ -91,7 +93,8 @@ def import_file(settings: Settings, parser: Parser, up: Upload) -> dict[str, Any
                     for r in rows
                 ],
             )
-    return {"batch_id": str(batch_id), "source_file_id": str(source_file_id), "status": status, "counts": counts}
+    return {"batch_id": str(batch_id), "source_file_id": str(source_file_id), "status": status, "counts": counts,
+            "kind": kind}
 
 
 def _context(conn: psycopg.Connection, broker_id: UUID, broker: str, target: UUID | None) -> ParseContext:
@@ -126,9 +129,17 @@ def _context(conn: psycopg.Connection, broker_id: UUID, broker: str, target: UUI
                         action_rules=action_rules, symbol_rules=symbol_rules)
 
 
-def _summary(rows: list[Row]) -> tuple[dict[str, Any], str]:
+def _summary(rows: list[Row], kind: str, ctx: ParseContext) -> tuple[dict[str, Any], str]:
     counts: dict[str, Any] = dict(Counter(r.status for r in rows))
-    return counts, "needs_review" if counts.get("error") or counts.get("warning") else "parsed"
+    status = "needs_review" if counts.get("error") or counts.get("warning") else "parsed"
+    if kind == "snapshot":
+        # D-44: a tracked account of the broker (or the one chosen at upload) that the file does not list.
+        seen = {r.account_id or (r.normalized or {}).get("account_id") for r in rows}
+        wanted = [a for a in ctx.accounts if ctx.target_account_id in (None, a.id)]
+        missing = [a.name for a in wanted if str(a.id) not in seen]
+        if missing:
+            counts["not_in_snapshot"] = missing
+    return counts, status
 
 
 def _register_file(settings: Settings, conn: psycopg.Connection, sha: str, up: Upload) -> UUID:
@@ -258,8 +269,9 @@ def _open_batch(conn: psycopg.Connection, batch_id: UUID) -> dict[str, Any]:
 
 
 def _parser(parsers: dict[str, Parser], b: dict[str, Any]) -> Parser:
-    parser = parsers.get(b["broker"])
-    if parser is None or parser.name != b["parser"]:
+    """The batch's own parser by name: the broker's activity parser or its snapshot parser (D-44)."""
+    parser = next((p for p in parsers.values() if p.name == b["parser"]), None)
+    if parser is None:
         raise ImportError_(409, "parser_unavailable", f"parser {b['parser']} is not available any more")
     return parser
 
@@ -293,7 +305,7 @@ def _reparse(settings: Settings, conn: psycopg.Connection, parsers: dict[str, Pa
         if (edits[r.row_no] or {}).get("excluded") and r.status != "skipped":
             r.status = "excluded"
             r.messages.append({"level": "info", "code": "excluded", "text": "left out by you"})
-    counts, status = _summary(rows)
+    counts, status = _summary(rows, getattr(parser, "kind", "activities"), ctx)
     with conn.cursor() as cur:
         cur.executemany(
             """UPDATE imports.import_rows SET normalized = %s, status = %s, messages = %s

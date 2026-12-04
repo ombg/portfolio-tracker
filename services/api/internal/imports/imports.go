@@ -61,6 +61,7 @@ type File struct {
 type Summary struct {
 	ID              uuid.UUID       `json:"id"`
 	Status          string          `json:"status"`
+	Kind            string          `json:"kind"` // activities, or snapshot for a holdings file (D-44)
 	Broker          Broker          `json:"broker"`
 	TargetAccountID *uuid.UUID      `json:"target_account_id"`
 	Accounts        json.RawMessage `json:"accounts"`
@@ -272,7 +273,7 @@ func summary(ctx context.Context, q *dbq.Queries, id uuid.UUID) (Summary, error)
 
 func toSummary(r dbq.ListImportsRow) Summary {
 	return Summary{
-		ID: r.ID, Status: r.Status, Broker: Broker{Code: r.BrokerCode, Name: r.BrokerName},
+		ID: r.ID, Status: r.Status, Kind: r.Kind, Broker: Broker{Code: r.BrokerCode, Name: r.BrokerName},
 		TargetAccountID: r.AccountID, Accounts: r.Accounts,
 		File:   File{ID: r.FileID, Name: r.OriginalName, Size: r.Size, SHA256: r.Sha256, UploadedAt: r.UploadedAt},
 		Parser: r.Parser, ParserVersion: r.ParserVersion, Counts: r.Counts, CanCommit: r.CanCommit,

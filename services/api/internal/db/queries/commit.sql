@@ -5,7 +5,7 @@
 SELECT pg_advisory_xact_lock(4242001);
 
 -- name: GetBatchForCommit :one
-SELECT b.status, b.source_file_id, b.broker_id, b.counts,
+SELECT b.status, b.source_file_id, b.broker_id, b.counts, b.kind,
        (SELECT count(*) FROM imports.import_rows r WHERE r.batch_id = b.id AND r.status = 'error')::bigint AS errors
 FROM imports.import_batches b
 WHERE b.id = @id
@@ -83,13 +83,19 @@ INSERT INTO core.transactions (
     sqlc.narg(security_id), sqlc.narg(quantity), sqlc.narg(split_ratio), sqlc.narg(price), @commission,
     sqlc.narg(gross_amount), @net_amount, @currency, sqlc.narg(fx_rate_to_cad), sqlc.narg(fx_source),
     sqlc.narg(withholding_tax), sqlc.narg(related_id), sqlc.narg(link_basis), sqlc.narg(group_id),
-    sqlc.narg(transfer_status), sqlc.narg(counterparty_account_id), 'import', @source_file_id, @source_row_no,
+    sqlc.narg(transfer_status), sqlc.narg(counterparty_account_id), @origin, @source_file_id, @source_row_no,
     @import_batch_id, @natural_key, @raw
 );
 
 -- name: InsertCorrection :exec
 INSERT INTO core.transaction_corrections (user_id, transaction_id, field, old_value, new_value, reason)
 VALUES (@user_id, @transaction_id, @field, @old_value, @new_value, @reason);
+
+-- name: OpeningRows :many
+-- The opening positions still in the ledger for these accounts (D-24): a new opening file replaces them.
+SELECT l.id FROM core.v_ledger l
+WHERE l.origin = 'opening_balance' AND l.account_id = ANY(@account_ids::uuid[])
+ORDER BY l.id;
 
 -- name: MarkCommitted :exec
 UPDATE imports.import_batches SET status = 'committed', committed_at = now(), counts = @counts WHERE id = @id;

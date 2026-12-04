@@ -16,7 +16,7 @@ from pydantic import BaseModel, ConfigDict
 from . import db
 from .config import Settings
 from .imports import ImportError_, RowEdit, Upload, edit_row, import_file, reparse
-from .parsers import default_parsers
+from .parsers import default_parsers, detected_parsers
 from .parsers.base import Parser
 
 
@@ -39,9 +39,13 @@ class RowEditIn(BaseModel):
     excluded: bool | None = None
 
 
-def create_app(settings: Settings | None = None, parsers: dict[str, Parser] | None = None) -> FastAPI:
+def create_app(settings: Settings | None = None, parsers: dict[str, Parser] | None = None,
+               detected: dict[str, list[Parser]] | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     parsers = default_parsers() if parsers is None else parsers
+    detected = detected_parsers() if detected is None else detected
+    # Every parser by a unique key, for reparse and row edits: they find a batch's parser by its name.
+    every = {**parsers, **{p.name: p for ps in detected.values() for p in ps}}
     app = FastAPI(title="importer", docs_url=None, redoc_url=None, openapi_url=None)
 
     @app.exception_handler(ImportError_)
@@ -78,6 +82,10 @@ def create_app(settings: Settings | None = None, parsers: dict[str, Parser] | No
         data = await _read_limited(file, settings.max_upload_bytes)
         if not data:
             raise ImportError_(422, "empty_file", "the uploaded file is empty")
+        for p in detected.get(broker, []):  # a holdings file or opening positions (D-44)
+            if p.detect(data, file.filename or ""):
+                parser = p
+                break
         up = Upload(
             user_id=x_user_id, broker=broker, account_id=account_id,
             filename=file.filename or "upload", media_type=file.content_type or "application/octet-stream", data=data,
@@ -86,7 +94,7 @@ def create_app(settings: Settings | None = None, parsers: dict[str, Parser] | No
 
     @app.post("/internal/imports/{batch_id}/reparse", dependencies=[Depends(require_service)])
     async def reparse_import(batch_id: UUID, x_user_id: Annotated[UUID, Header()]) -> dict:
-        return await run_in_threadpool(reparse, settings, parsers, x_user_id, batch_id)
+        return await run_in_threadpool(reparse, settings, every, x_user_id, batch_id)
 
     @app.patch("/internal/imports/{batch_id}/rows/{row_no}", dependencies=[Depends(require_service)])
     async def patch_row(batch_id: UUID, row_no: int, body: RowEditIn, x_user_id: Annotated[UUID, Header()]) -> dict:
@@ -96,7 +104,7 @@ def create_app(settings: Settings | None = None, parsers: dict[str, Parser] | No
             type=body.type, excluded=body.excluded,
             security=(body.security.symbol, body.security.exchange) if body.security else None,
         )
-        return await run_in_threadpool(edit_row, settings, parsers, x_user_id, batch_id, row_no, edit)
+        return await run_in_threadpool(edit_row, settings, every, x_user_id, batch_id, row_no, edit)
 
     return app
 

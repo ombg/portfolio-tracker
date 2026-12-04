@@ -1,0 +1,13 @@
+"Account Name","Account Type","Account Classification","Account Number","Symbol","Exchange","MIC","Name","Security Type","Quantity","Position Direction","Market Price","Market Price Currency","Book Value (CAD)","Book Value Currency (CAD)","Book Value (Market)","Book Value Currency (Market)","Market Value","Market Value Currency","Market Unrealized Returns","Market Unrealized Returns Currency"
+"TFSA","TFSA","Trade","SY12AB345CAD","QZWS","TSX","XTSE","Synthetic Wealth ETF","EXCHANGE_TRADED_FUND","12.5","LONG","20.10","CAD","240.00","CAD","240.00","CAD","251.25","CAD","11.25","CAD"
+"TFSA","TFSA","Trade","SY12AB345CAD","ZZWS","NYSE","XNYS","Zedco Synthetic Wealth Inc.","EQUITY","2","LONG","55.50","USD","140.00","CAD","100.00","USD","111.00","USD","11.00","USD"
+"TFSA","TFSA","Trade","SY12AB345CAD","QZCL.TO","TSX","XTSE","Synthetic Class Co","EQUITY","4","LONG","9.00","CAD","32.00","CAD","32.00","CAD","36.00","CAD","4.00","CAD"
+"TFSA","TFSA","Trade","SY12AB345CAD","CAD","","","Canadian Dollar","CURRENCY","45.67","LONG","1","CAD","45.67","CAD","45.67","CAD","45.67","CAD","0","CAD"
+"TFSA","TFSA","Trade","SY12AB345CAD","USD","","","US Dollar","CURRENCY","3.21","LONG","1","USD","4.40","CAD","3.21","USD","3.21","USD","0","USD"
+"FHSA","FHSA","Managed","SY12AB346CAD","QZBL","TSX","XTSE","Synthetic Balanced Pool","EXCHANGE_TRADED_FUND","7.3456","LONG","30.0000","CAD","210.00000000000000001","CAD","210.00000000000000001","CAD","220.368","CAD","10.368","CAD"
+"FHSA","FHSA","Managed","SY12AB346CAD","QZXX","XXX","","Synthetic Unknown Listing","EQUITY","1","LONG","5","CAD","5","CAD","5","CAD","5","CAD","0","CAD"
+"FHSA","FHSA","Managed","SY12AB346CAD","CAD","","","Canadian Dollar","CURRENCY","1.02","LONG","1","CAD","1.02","CAD","1.02","CAD","1.02","CAD","0","CAD"
+"RRSP","RRSP","Trade","SY99ZZ999CAD","QZWS","TSX","XTSE","Synthetic Wealth ETF","EXCHANGE_TRADED_FUND","1","LONG","20.10","CAD","20","CAD","20","CAD","20.10","CAD","0.10","CAD"
+"","","","","QZWS","TSX","XTSE","Synthetic Wealth ETF","EXCHANGE_TRADED_FUND","1","LONG","20.10","CAD","20","CAD","20","CAD","20.10","CAD","0.10","CAD"
+
+"As of 2025-11-28 22:30 GMT-07:00"
