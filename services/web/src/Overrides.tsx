@@ -29,7 +29,7 @@ export function useRefresh() {
   const qc = useQueryClient();
   return () => {
     for (const key of ["holdings", "security", "market-status", "price-overrides", "fx-overrides", "performance", "security-performance",
-      "classification-overrides", "allocation", "classifications"]) {
+      "classification-overrides", "allocation", "classifications", "snapshots", "snapshot"]) {
       qc.invalidateQueries({ queryKey: [key] });
     }
   };

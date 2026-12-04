@@ -141,3 +141,54 @@ def test_not_a_snapshot():
         ws(data=b"a,b\n1,2\n")
     with pytest.raises(ParseError):
         qt(data=(TESTDATA / "questrade" / "synthetic_activities" / "input" / "activities.xlsx").read_bytes())
+
+
+# -- staged through the upload flow (D-44) -------------------------------------------------------------------------
+
+def _upload(client, settings, data, name, broker, user=None):
+    from .conftest import USER_A
+
+    headers = {"X-Service-Token": settings.service_token, "X-User-Id": str(user or USER_A)}
+    return client.post("/internal/imports", headers=headers, data={"broker": broker},
+                       files={"file": (name, data, "application/octet-stream")})
+
+
+def test_holdings_files_are_staged_as_snapshot_batches(settings, seeded, owner):
+    from fastapi.testclient import TestClient
+
+    from importer.app import create_app
+
+    from .conftest import ACCOUNT_A_QT
+
+    client = TestClient(create_app(replace(settings, max_upload_bytes=1 << 20)))
+    res = _upload(client, settings, (QT / "input" / QT_FILE).read_bytes(), QT_FILE, "questrade")
+    assert res.status_code == 201, res.text
+    body = res.json()
+    # A tracks only 90000001 at Questrade: its two cash lines and two positions; the rest is untracked (D-22).
+    assert body["kind"] == "snapshot" and body["status"] == "parsed"
+    assert body["counts"] == {"ok": 4, "skipped": 10}
+    b = owner.execute("SELECT kind, parser, parser_version FROM imports.import_batches WHERE id = %s",
+                      (body["batch_id"],)).fetchone()
+    assert b == ("snapshot", "questrade-summary", "1")
+    accounts = {r[0] for r in owner.execute(
+        "SELECT normalized->>'account_id' FROM imports.import_rows WHERE batch_id = %s AND status = 'ok'",
+        (body["batch_id"],))}
+    assert accounts == {str(ACCOUNT_A_QT)}
+
+    # A's Wealthsimple account is not in the file: reported, not a row.
+    res = _upload(client, settings, (WS / "input" / WS_FILE).read_bytes(), WS_FILE, "wealthsimple")
+    assert res.status_code == 201, res.text
+    assert res.json()["counts"] == {"skipped": 9, "not_in_snapshot": ["A WS TFSA"]}
+
+    # An activity export still goes to the activity parser.
+    act = (TESTDATA / "questrade" / "synthetic_activities" / "input" / "activities.csv").read_bytes()
+    res = _upload(client, settings, act, "activities.csv", "questrade")
+    assert res.status_code == 201 and res.json()["kind"] == "activities"
+
+    # Re-parsing a snapshot batch finds its own parser.
+    from .conftest import USER_A
+
+    res = client.post(f"/internal/imports/{body['batch_id']}/reparse",
+                      headers={"X-Service-Token": settings.service_token, "X-User-Id": str(USER_A)})
+    assert res.status_code == 200, res.text
+    assert res.json()["counts"] == {"ok": 4, "skipped": 10}

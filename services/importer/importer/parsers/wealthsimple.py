@@ -40,6 +40,7 @@ RATIO_LOW, RATIO_HIGH = Decimal("0.13"), Decimal("0.17")
 
 
 class WealthsimpleParser:
+    kind = "activities"
     broker = "wealthsimple"
     name = "wealthsimple-activities"
     version = "1"

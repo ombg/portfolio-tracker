@@ -11,6 +11,7 @@ import { DashboardPage } from "./DashboardPage";
 import { IncomePage } from "./IncomePage";
 import { DiversificationPage } from "./DiversificationPage";
 import { ClassificationsPage } from "./ClassificationsPage";
+import { ReconciliationPage, SnapshotPage } from "./ReconciliationPage";
 import { href, useRoute } from "./route";
 
 export function App() {
@@ -59,6 +60,12 @@ export function App() {
           >
             Diversification
           </a>
+          <a
+            href={href({ page: "reconciliation" })}
+            aria-current={route.page === "reconciliation" || route.page === "snapshot" ? "page" : undefined}
+          >
+            Reconciliation
+          </a>
           <a href={href({ page: "market" })} aria-current={route.page === "market" ? "page" : undefined}>
             Market data
           </a>
@@ -86,6 +93,8 @@ export function App() {
         {route.page === "income" && <IncomePage />}
         {route.page === "diversification" && <DiversificationPage />}
         {route.page === "classifications" && <ClassificationsPage />}
+        {route.page === "reconciliation" && <ReconciliationPage />}
+        {route.page === "snapshot" && <SnapshotPage key={route.id} id={route.id} />}
       </main>
     </>
   );

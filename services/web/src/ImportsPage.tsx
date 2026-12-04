@@ -28,6 +28,10 @@ const COMMITTED_ORDER: CountKey[] = ["inserted", "duplicate", "skipped", "exclud
 // "2 errors · 5 ok · 3 skipped"; a failed batch shows its reason instead of counts.
 export function countsText(counts: ImportCounts, status: ImportStatus): string {
   if (counts.failure) return `Not readable: ${counts.failure}`;
+  if (status === "committed" && counts.snapshots !== undefined) {
+    const n = counts.lines ?? 0;
+    return `${n} ${n === 1 ? "line" : "lines"} in ${counts.snapshots} ${counts.snapshots === 1 ? "snapshot" : "snapshots"}`;
+  }
   const order = status === "committed" ? COMMITTED_ORDER : OPEN_ORDER;
   const parts = order
     .filter((k) => (counts[k] ?? 0) > 0)
@@ -75,6 +79,7 @@ export function ImportsPage() {
                 <td>{formatTime(b.created_at)}</td>
                 <td>
                   <a href={href({ page: "import", id: b.id })}>{b.file.name}</a>
+                  {b.kind === "snapshot" && <span className="tag">holdings snapshot</span>}
                 </td>
                 <td>{b.broker.name}</td>
                 <td>{b.accounts.length ? b.accounts.map((a) => a.name).join(", ") : "none"}</td>

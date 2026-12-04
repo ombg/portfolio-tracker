@@ -27,12 +27,18 @@ something say so ("excludes 1 holding without a price").
 ## Reconciliation workflow (D-11)
 1. User imports a broker holdings file (`specs/import-snapshots.md`) or enters a snapshot (account, as-of date,
    lines). Accounts in the file that the tracker does not know are skipped (D-22).
-2. API computes ledger holdings and cash at the as-of date and compares line by line.
-3. Result per line: matched / quantity_difference / cash_difference / missing_in_ledger / missing_in_snapshot.
+2. API replays the ledger to the as-of date (inclusive; `internal/reconcile`) and compares the account line by line:
+   every security either side holds (a zero ledger quantity the snapshot does not list is no line) and every cash
+   currency either side has; a currency the snapshot does not list counts as 0 there. Delta = ledger - snapshot.
+3. Result per line: matched (|delta| within the tolerance) / quantity_difference / cash_difference /
+   missing_in_ledger (the ledger holds none) / missing_in_snapshot (the snapshot does not list it).
 4. User resolves by importing missing history, adding a correction (D-7), or accepting with a note.
-   Accepted differences stay visible in the reconciliation history.
+   Accepted differences stay visible in the reconciliation history. An acceptance holds for the delta it was given
+   at: when the ledger changes and the delta with it, the line is unresolved again and says it was accepted at
+   another difference (NFR-4). A snapshot is "reconciled" only when every line is matched or accepted.
 
-Default tolerances: quantity 0.0001, cash 0.01 of the currency; editable per account.
+Default tolerances: quantity 0.0001, cash 0.01 of the currency; stored per account (`reconcile_qty_tolerance`,
+`reconcile_cash_tolerance`).
 
 ## Opening positions (D-24)
 Positions and cash held before an account's first exported activity. Entered in the UI or imported from a CSV

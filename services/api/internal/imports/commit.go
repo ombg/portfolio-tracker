@@ -34,6 +34,9 @@ type CommitResult struct {
 	Inserted        int `json:"inserted"`
 	Duplicate       int `json:"duplicate"`
 	LinkedTransfers int `json:"linked_transfers"`
+	// A snapshot batch (D-44): the snapshots and lines it wrote; nothing goes to the ledger.
+	Snapshots int `json:"snapshots,omitempty"`
+	Lines     int `json:"lines,omitempty"`
 }
 
 // normalized mirrors the importer's normalized row (data-model.md, "Normalized import row"). Decimals arrive as
@@ -157,6 +160,20 @@ func (c *committer) run() (CommitResult, error) {
 			Message: fmt.Sprintf("%d rows have errors; fix or exclude them first", b.Errors)}
 	}
 	c.broker, c.srcFile = b.BrokerID, b.SourceFileID
+	counts := map[string]any{}
+	if len(b.Counts) > 0 {
+		if err := json.Unmarshal(b.Counts, &counts); err != nil {
+			return c.result, err
+		}
+	}
+	if b.Kind == "snapshot" {
+		if _, err := c.commitSnapshot(c.batchID); err != nil {
+			return c.result, err
+		}
+		counts["snapshots"], counts["lines"] = c.result.Snapshots, c.result.Lines
+		cj, _ := json.Marshal(counts)
+		return c.result, c.q.MarkCommitted(c.ctx, dbq.MarkCommittedParams{ID: c.batchID, Counts: cj})
+	}
 	if err := c.load(); err != nil {
 		return c.result, err
 	}
@@ -166,12 +183,6 @@ func (c *committer) run() (CommitResult, error) {
 	steps := []func() error{c.duplicates, c.securities, c.groups, c.withholding, c.transfers, c.insert}
 	for _, step := range steps {
 		if err := step(); err != nil {
-			return c.result, err
-		}
-	}
-	counts := map[string]any{}
-	if len(b.Counts) > 0 {
-		if err := json.Unmarshal(b.Counts, &counts); err != nil {
 			return c.result, err
 		}
 	}
