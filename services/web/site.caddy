@@ -1,0 +1,19 @@
+# Shared by Caddyfile (localhost, plain HTTP) and Caddyfile.lan (HTTPS on the LAN, D-45): imported into the site block.
+encode gzip
+
+header {
+	X-Content-Type-Options nosniff
+	X-Frame-Options DENY
+	Referrer-Policy same-origin
+	Content-Security-Policy "default-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+}
+
+handle /api/* {
+	reverse_proxy api:8080
+}
+
+handle {
+	root * /srv
+	try_files {path} /index.html
+	file_server
+}

@@ -1,6 +1,6 @@
 # Decisions and PRD review
 
-Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23). D-41 confirmed 2026-12-01 (Q-24). D-42 and D-43 confirmed 2026-12-01 (Q-25). D-44 confirmed 2026-12-03 (Q-26).
+Status: proposed 2026-11-19; Oliver's answers folded in on 2026-11-20, 2026-11-21, 2026-11-23, 2026-11-24 and 2026-11-25; D-35 confirmed 2026-11-26; D-36 and D-37 confirmed 2026-11-27. D-38 confirmed 2026-11-27 (Q-21). D-39 confirmed 2026-11-27 (Q-22). D-40 confirmed 2026-11-30 (Q-23). D-41 confirmed 2026-12-01 (Q-24). D-42 and D-43 confirmed 2026-12-01 (Q-25). D-44 confirmed 2026-12-03 (Q-26). D-45 approved 2026-12-08.
 Source of requirements: `chatgpt/docs/portfolio-tracker-requirements.md` (the PRD).
 This file records (a) where the PRD needs clarification or a change and (b) every design decision taken to satisfy it.
 Each decision has an ID; specs reference them as `D-n`. Superseded decisions stay here, marked as such.
@@ -270,7 +270,8 @@ Amends D-33's cookie flags. Fix approved by Oliver 2026-11-25. Found while testi
 - Compose serves the app over plain HTTP on 127.0.0.1 and sets `COOKIE_SECURE=false` by default. On loopback the flag
   protects nothing: the cookie never leaves the machine. HttpOnly, SameSite=Lax and the HMAC signature are unchanged.
 - `COOKIE_SECURE=true` is required once the app is served over HTTPS, which in turn is required before it is
-  reachable from another machine. The API binary on its own still defaults to `true`.
+  reachable from another machine. The API binary on its own still defaults to `true`. The LAN setup (D-45) sets
+  it to `true`.
 - The sign-in page checks that the session works right after login and says so when the browser did not keep the
   cookie, instead of showing the sign-in page again without a message (NFR-4).
 - `make e2e` runs in Chromium, Firefox and WebKit (Safari's engine).
@@ -572,6 +573,29 @@ Proposed 2026-12-02 for M8 (issues #42-#47); confirmed by Oliver 2026-12-03 (Q-2
   their quantity, cash per currency; they supersede like imported ones.
 - **History checks** (`history_gap_start`, `negative_holding`) are computed on request from the replayed ledger and
   shown on the Accounts page; nothing is stored, so nothing can go stale.
+
+### D-45 On a server in the home network: HTTPS with a public certificate by DNS-01
+Approved by Oliver 2026-12-08 (he owns a domain in Route 53). The app may run on a server in the home network that
+is not reachable from the internet; it is then served over HTTPS as D-34 requires.
+- **A public certificate, no private CA.** Caddy obtains a Let's Encrypt certificate for `SITE_HOST` (a name in the
+  user's own domain) by the ACME DNS-01 challenge: it writes `_acme-challenge.<SITE_HOST>` as a TXT record in
+  Route 53, Let's Encrypt reads it, Caddy deletes it, and renews the same way. Let's Encrypt never connects to the
+  server, and every device already trusts the chain (ISRG Root X1 -> Let's Encrypt intermediate -> the leaf), so
+  nothing is installed on the devices. Caddy's own CA (`tls internal`) was the alternative: no outside service, but
+  its root must be trusted on every device.
+- **The name is public, the server is not.** Certificates are logged in Certificate Transparency, so `SITE_HOST`
+  should not identify the user. The name resolves to the server's LAN address, in Route 53 or only in the router's
+  DNS.
+- **Opt in, localhost unchanged.** `docker-compose.lan.yml`, enabled with `COMPOSE_FILE` in `.env` so every make
+  target uses it: web is built as target `lan` (Caddy 2.11.9 with `caddy-dns/route53` v1.6.3, `Caddyfile.lan`),
+  published on `WEB_BIND:443` and `WEB_BIND:80` (redirect only) instead of `127.0.0.1:WEB_PORT`, keeps its
+  certificate in the volume `caddy_data`, sends HSTS, and the API sets `COOKIE_SECURE=true`. HTTP/3 is off, as only
+  TCP 443 is published. The default target, `make e2e` and `make backup-test` are unchanged.
+- **Bound to the LAN address.** Docker's published ports bypass host firewalls such as ufw, so web listens on
+  `WEB_BIND`, never on all interfaces, and the router forwards nothing to it.
+- **Outgoing requests from web.** In this setup web also reaches Let's Encrypt and Route 53 (through `edge`), in
+  addition to market-data's providers (D-39). The AWS key belongs to an IAM user allowed only TXT changes to
+  `_acme-challenge.*` in the one hosted zone.
 
 ## Open questions
 
