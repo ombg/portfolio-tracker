@@ -1,0 +1,19 @@
+# web on the LAN (D-45, docker-compose.lan.yml): HTTPS for SITE_HOST with a Let's Encrypt certificate obtained by
+# the DNS-01 challenge in Route 53, so nothing has to reach this server from the internet. Port 80 only redirects.
+{
+	# ACME_CA: Let's Encrypt by default; its staging directory for a first try
+	# (https://acme-staging-v02.api.letsencrypt.org/directory).
+	acme_ca {$ACME_CA:https://acme-v02.api.letsencrypt.org/directory}
+	servers {
+		protocols h1 h2  # no HTTP/3: only TCP 443 is published
+	}
+}
+
+{$SITE_HOST} {
+	tls {
+		# Credentials from AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY; the zone is found from the name.
+		dns route53
+	}
+	header Strict-Transport-Security "max-age=31536000"
+	import /etc/caddy/site.caddy
+}

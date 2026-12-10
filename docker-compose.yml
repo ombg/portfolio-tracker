@@ -1,7 +1,8 @@
 # Local stack (specs/architecture.md): database, portfolio-api, importer, market-data, web (Caddy + SPA) and backup.
 #
 # Networks (D-39): every service is on `backend`, which has no route to the internet. Only market-data is also on
-# `egress` (Yahoo, Bank of Canada) and only web on `edge`, which publishes its port on 127.0.0.1.
+# `egress` (Yahoo, Bank of Canada) and only web on `edge`, which publishes its port on 127.0.0.1 (on the LAN:
+# docker-compose.lan.yml, D-45).
 networks:
   backend:
     internal: true
@@ -32,7 +33,7 @@ services:
       DATABASE_URL: postgres://portfolio:${POSTGRES_PASSWORD}@db:5432/portfolio?sslmode=disable
       SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET in .env}
       # web serves plain HTTP on 127.0.0.1, where Safari drops Secure cookies, so the default is false (D-34).
-      # Set COOKIE_SECURE=true as soon as the app is served over HTTPS.
+      # docker-compose.lan.yml serves HTTPS and sets it to true (D-45).
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
       # Set as the pt_importer role's password after migrations (D-35).
       IMPORTER_DB_PASSWORD: ${IMPORTER_DB_PASSWORD:?set IMPORTER_DB_PASSWORD in .env}
@@ -94,7 +95,7 @@ services:
       - api
     networks: [backend, edge]
     ports:
-      - "127.0.0.1:${WEB_PORT:-8080}:80"
+      - "127.0.0.1:${WEB_PORT:-8080}:80"  # replaced by WEB_BIND:443 and :80 in docker-compose.lan.yml (D-45)
 
   # Nightly pg_dump and a copy of the uploaded originals into ./backups/YYYY-MM-DD (git-ignored), 30 days kept (D-18).
   # `make backup` runs one now; `make restore DATE=YYYY-MM-DD` restores one (scripts/restore.sh).

@@ -67,7 +67,8 @@ Errors from every endpoint have the shape `{"error": "<stable code>", "message":
 `/api/*` to portfolio-api, which is no longer published to the host. Compose publishes Caddy on
 `127.0.0.1:${WEB_PORT:-8080}` over plain HTTP, so the session cookie is sent without the Secure flag by default
 (Safari drops Secure cookies on plain-HTTP localhost; D-34). TLS, with `COOKIE_SECURE=true`, is required before the
-app is reachable from another machine. After login the sign-in page checks the session and reports a dropped cookie. Caddy sets a strict
+app is reachable from another machine: see "On the LAN" (D-45). Both Caddyfiles import `site.caddy` (headers,
+`/api` proxy, SPA). After login the sign-in page checks the session and reports a dropped cookie. Caddy sets a strict
 Content-Security-Policy (`default-src 'self'`) and `X-Frame-Options: DENY`.
 M1 screens: sign in; accounts table (open and closed, archived behind "Show archived", robo accounts labelled
 "Managed, account-level only"); one form to create and edit accounts that shows the server's field errors.
@@ -441,13 +442,13 @@ One repository for all services (D-30); workflow in `CONTRIBUTING.md`.
 CLAUDE.md                 project guide for Claude Code
 specs/                    this folder; source of truth for behaviour
 db/migrations/            SQL migrations (golang-migrate)
-services/web/             React app + Caddyfile
+services/web/             React app, Caddyfile (localhost), Caddyfile.lan (HTTPS on the LAN, D-45), site.caddy
 services/api/             Go module (cmd/api, cmd/ptctl, internal/...)
 services/importer/        Python package (parsers/questrade.py, parsers/wealthsimple.py)
 services/market-data/     Python package (providers/yahoo.py, providers/boc.py, calendar.py, stale.py)
 services/backup/          backup.sh on the postgres image (D-18)
 testdata/                 golden fixtures (see specs/testing.md)
-docker-compose.yml, Makefile, .env.example
+docker-compose.yml (+ .e2e.yml for tests, .lan.yml for a LAN server), Makefile, .env.example
 data/                     private real exports (git-ignored, D-20)
 backups/                  nightly backups (git-ignored, D-18)
 ```
@@ -456,8 +457,10 @@ backups/                  nightly backups (git-ignored, D-18)
 `.env`: `POSTGRES_PASSWORD`, `SERVICE_TOKEN` (at least 32 bytes), `IMPORTER_DB_PASSWORD` and `MARKET_DB_PASSWORD`
 (at least 24 characters each), `SESSION_SECRET`, `MARKET_DATA_PROVIDER` (`yahoo` default, `off`),
 `REPORTING_CURRENCY_DEFAULT=CAD`, `FILES_DIR=/data/files`, `TZ_MARKET=America/Toronto`, and for backups
-`BACKUP_DIR` (`./backups`), `BACKUP_AT` (`02:00`), `BACKUP_TZ` (`America/Toronto`).
-Volumes: `pgdata`, `files` (mounted into the importer, and into backup, which writes it only during a restore).
+`BACKUP_DIR` (`./backups`), `BACKUP_AT` (`02:00`), `BACKUP_TZ` (`America/Toronto`). On the LAN (D-45) also
+`COMPOSE_FILE`, `SITE_HOST`, `WEB_BIND`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and optionally `ACME_CA`.
+Volumes: `pgdata`, `files` (mounted into the importer, and into backup, which writes it only during a restore),
+and on the LAN `caddy_data` (web's certificate and ACME account).
 
 portfolio-api reads `DATABASE_URL` (owner connection, built by Compose from `POSTGRES_PASSWORD`), `MIGRATIONS_DIR`
 (default `/migrations`, baked into the image from `db/migrations`), `LISTEN_ADDR` (default `:8080`),
@@ -496,6 +499,42 @@ dump against its MANIFEST (a mismatch restores nothing), runs `pg_restore --clea
 replaces the files volume's content with the backup's, and starts the services again. `make backup-test`
 (`scripts/backup-test.sh`, part of `make test`) does a backup and its restore on a throwaway stack with synthetic
 data and checks that the restored rows and files equal the backup's.
+
+## On the LAN (D-45)
+For a server in the home network that is not reachable from the internet. `docker-compose.lan.yml` builds web as
+target `lan` (Caddy with the Route 53 DNS provider, `services/web/Caddyfile.lan`): HTTPS for `SITE_HOST` on
+`WEB_BIND:443`, port 80 redirecting to it, HSTS, the certificate kept in `caddy_data`, and `COOKIE_SECURE=true` on the
+API. The certificate is a public Let's Encrypt one, obtained and renewed by the DNS-01 challenge in Route 53, so no
+device needs a certificate installed and nothing connects in from the internet.
+
+Setup:
+1. **Server:** Linux with Docker Engine and the compose plugin (2.24.4 or newer, for `!override`), `git`, `make`,
+   `openssl`; a fixed LAN address (a DHCP reservation). Outgoing internet for Let's Encrypt, Route 53, Yahoo and the
+   Bank of Canada; nothing incoming. No port forwarding on the router, UPnP off.
+2. **Name:** a host in the user's domain that says nothing about them (it appears in Certificate Transparency logs),
+   e.g. `pt.example.com`, resolving to the server's LAN address: an A record in Route 53, or only in the router's
+   DNS. Routers with DNS-rebinding protection may need an exception for a public name with a private address.
+3. **IAM user** for Caddy, with an access key and only this policy (`ZONEID` = the hosted zone's id):
+   ```json
+   {"Version": "2012-10-17", "Statement": [
+     {"Effect": "Allow", "Action": ["route53:ListHostedZones", "route53:ListHostedZonesByName"], "Resource": "*"},
+     {"Effect": "Allow", "Action": "route53:GetChange", "Resource": "arn:aws:route53:::change/*"},
+     {"Effect": "Allow", "Action": "route53:ListResourceRecordSets", "Resource": "arn:aws:route53:::hostedzone/ZONEID"},
+     {"Effect": "Allow", "Action": "route53:ChangeResourceRecordSets", "Resource": "arn:aws:route53:::hostedzone/ZONEID",
+      "Condition": {"ForAllValues:StringEquals": {"route53:ChangeResourceRecordSetsRecordTypes": ["TXT"]},
+                    "ForAllValues:StringLike": {"route53:ChangeResourceRecordSetsNormalizedRecordNames": ["_acme-challenge.*"]}}}
+   ]}
+   ```
+4. **`.env`:** copy `.env.example`, set the secrets, and uncomment the LAN block: `COMPOSE_FILE`, `SITE_HOST`,
+   `WEB_BIND` (the server's LAN address, never `0.0.0.0`: Docker's published ports bypass ufw), the AWS key. For the
+   first start, set `ACME_CA` to Let's Encrypt's staging directory; once `docker compose logs web` shows "certificate
+   obtained successfully", remove it, delete the staging certificate (`docker compose down` and
+   `docker volume rm <project>_caddy_data`) and start again.
+5. **Start:** `make up`, then `docker compose exec api ptctl user create`; open `https://SITE_HOST`.
+6. **Data:** either `make backup` on the old machine, copy `backups/YYYY-MM-DD` and the old `.env`'s database
+   passwords, and `make restore DATE=YYYY-MM-DD`; or import the exports again.
+7. **Backups:** point `BACKUP_DIR` at another disk or a NAS, and run `make backup-test` once on the server.
+   Updates: `make backup`, check out the release tag, `make up`.
 
 ## Private data (D-20)
 `data/` holds real exports and the account inventory and is git-ignored. Nothing from it goes into code, specs,

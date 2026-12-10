@@ -1,0 +1,29 @@
+# On a server in the home network (D-45): HTTPS for SITE_HOST on WEB_BIND, a Let's Encrypt certificate by the
+# DNS-01 challenge in Route 53, and the Secure session cookie. Nothing needs to reach the server from the internet;
+# web makes outgoing requests to Let's Encrypt and Route 53 only. Enable it in .env with
+#   COMPOSE_FILE=docker-compose.yml:docker-compose.lan.yml
+# so make up, make backup, make restore and make migrate all use it (specs/architecture.md "On the LAN").
+services:
+  api:
+    environment:
+      COOKIE_SECURE: "true"  # served over HTTPS only (D-34)
+
+  web:
+    build:
+      context: services/web
+      target: lan
+    environment:
+      SITE_HOST: ${SITE_HOST:?set SITE_HOST in .env (the server's name, e.g. pt.example.com)}
+      ACME_CA: ${ACME_CA:-https://acme-v02.api.letsencrypt.org/directory}
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:?set AWS_ACCESS_KEY_ID in .env (IAM user for the DNS-01 challenge)}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:?set AWS_SECRET_ACCESS_KEY in .env}
+    # The server's LAN address only, never 0.0.0.0: Docker's published ports bypass host firewalls such as ufw.
+    ports: !override
+      - "${WEB_BIND:?set WEB_BIND in .env (the server's LAN address)}:443:443"
+      - "${WEB_BIND}:80:80"  # redirects to HTTPS
+    volumes:
+      - caddy_data:/data  # certificate, ACME account and keys: kept across rebuilds, so no new certificate each time
+    restart: unless-stopped
+
+volumes:
+  caddy_data:
