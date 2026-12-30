@@ -43,7 +43,7 @@ including ones the user does not track) and any date range.
 | Transfers | TFO | TRANSFER_OUT | same rules as TF6 |
 | FX conversion | FXT | FX_CONVERSION | pair the CAD and USD legs of the same account and date into one group_id |
 | Fees and rebates | FCH | FEE | robo management fee and its GST/HST |
-| Fees and rebates | ADJ with "NRT REBATE" | WITHHOLDING_TAX (negative) | refund of withholding; symbol parsed from Description ("... REBATE ABCD") |
+| Fees and rebates | ADJ with "NRT REBATE" or "WHT REBATE" | WITHHOLDING_TAX (negative) | refund of withholding (non-resident or withholding tax, e.g. a US bond fund's exempt interest refunded after year-end); symbol parsed from Description ("... REBATE ABCD") |
 | Fees and rebates / Other | LFJ | INTEREST (securities lending) | "Securities lending int payment as of ..."; the exports seen name no symbol, so the row is unlinked; a `Symbol-ABCD` token, if present, links it |
 | Interest | INT | INTEREST | GIC interest is linked to the GIC security |
 | Corporate actions | NAC | SYMBOL_CHANGE (pair) | "-n" leg with the old code and "+n" leg with the new symbol on the same date |
@@ -51,7 +51,7 @@ including ones the user does not track) and any date range.
 | Corporate actions | RDM, RED | SELL of a GIC | redemption at 1.00 per unit (quantity = principal) |
 | Other | BRW | JOURNAL (pair) | moves a position between the account's CAD and USD sides; quantity nets to zero, no cash, no flow |
 | Other | GRT, EGT | GRANT | government grant (RESP); income-like inflow, external flow for TWR; negative = repayment |
-| Fees and rebates | ADJ without "NRT REBATE" | error row | other rebates exist; the user maps them |
+| Fees and rebates | ADJ without "NRT REBATE" or "WHT REBATE" | error row | other rebates exist; the user maps them |
 | any other | any | error row | user maps it in preview; mapping saved as an action rule keyed `Activity Type|Action` (D-36) |
 
 Quantity and price are kept for share events only: BUY/SELL (absolute quantity, commission as a positive number),

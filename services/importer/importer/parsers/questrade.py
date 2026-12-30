@@ -43,7 +43,8 @@ REC_PAY = re.compile(r"\bREC\s+(\d\d)/(\d\d)/(\d\d)\s+PAY\s+(\d\d)/(\d\d)/(\d\d)
 LONG_DATE = re.compile(r"\b(\d\d)/(\d\d)/(\d{4})\b")  # month first
 PERCENT = re.compile(r"(\d+(?:\.\d+)?)%")
 EXCHANGE_RATE = re.compile(r"\bEXCHANGE RATE\s+(\d+(?:\.\d+)?)\b")
-NRT_REBATE = re.compile(r"\bNRT REBATE\s+([A-Z][A-Z0-9.]*)\s*$")
+# A refund of withholding tax: "... NRT REBATE ABCD" (non-resident tax) or "... WHT REBATE ABCD" (withholding tax).
+NRT_REBATE = re.compile(r"\b(?:NRT|WHT) REBATE\s+([A-Z][A-Z0-9.]*)\s*$")
 LENDING_SYMBOL = re.compile(r"\bSymbol-([A-Z][A-Z0-9.]*)\b")
 DIGIT_RUNS = re.compile(r"\d[\d-]*\d")
 # Description text after the security name; the name is what precedes the first of these.
@@ -61,7 +62,7 @@ class QuestradeParser:
     kind = "activities"
     broker = "questrade"
     name = "questrade-activities"
-    version = "1"
+    version = "2"
 
     def parse(self, data: bytes, filename: str, ctx: ParseContext) -> list[Row]:
         records = _read(data)
