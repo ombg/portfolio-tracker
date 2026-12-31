@@ -180,3 +180,22 @@ def test_tsx_dividend_symbols():
     assert (sec[5]["symbol"], sec[5]["exchange"], codes[5], by[5].status) == ("QZRL", "TSX", ["symbol_rule"], "ok")
     # A dotted ticker in USD and a malformed ticker stay errors to choose in the preview.
     assert codes[6] == ["unknown_symbol"] and codes[7] == ["unknown_symbol"]
+
+
+def test_withholding_rebates():
+    """specs/import-questrade.md, Fees and rebates: "NRT REBATE" and "WHT REBATE" are both refunds of withholding tax
+    on the named security; any other ADJ stays an error for the user to map."""
+    rows = QuestradeParser().parse(_activities(
+        ("Fees and rebates", "ADJ", "", "2025 NRT REBATE ZZUS", "0.15", "USD"),     # 2
+        ("Fees and rebates", "ADJ", "", "2023 WHT REBATE ZZBD", "0.37", "USD"),     # 3
+        ("Fees and rebates", "ADJ", "", "2025 FEE REBATE QZGR", "1.00", "CAD"),     # 4
+        ("Fees and rebates", "ADJ", "", "WHT REBATE", "0.10", "USD"),               # 5: no security named
+    ), "a.csv", context())
+    by = {r.row_no: r for r in rows}
+    for n, sym, net in ((2, "ZZUS", "0.15"), (3, "ZZBD", "0.37")):
+        norm = by[n].normalized
+        assert by[n].status == "ok", n
+        assert (norm["type"], norm["net_amount"], norm["currency"]) == ("WITHHOLDING_TAX", net, "USD"), n
+        assert (norm["security"]["symbol"], norm["security"]["exchange"]) == (sym, "US"), n
+    for n in (4, 5):
+        assert by[n].status == "error" and [m["code"] for m in by[n].messages] == ["unmapped_action"], n
