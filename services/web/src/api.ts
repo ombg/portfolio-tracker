@@ -546,6 +546,7 @@ export type TargetDimension = (typeof TARGET_DIMENSIONS)[number];
 export interface TargetRow {
   bucket: string;
   target_pct: string;
+  updated_at?: string; // set on rows read back, never sent
 }
 
 export interface AllocationHolding {
@@ -810,7 +811,10 @@ export const api = {
     request<AllocationReport>("GET", `/api/allocation?scope=${encodeURIComponent(scope)}`),
   targets: () => request<{ targets: Record<TargetDimension, TargetRow[]> }>("GET", "/api/targets").then((r) => r.targets),
   setTargets: (dimension: TargetDimension, targets: TargetRow[]) =>
-    request<{ targets: TargetRow[] }>("PUT", `/api/targets/${dimension}`, { targets }),
+    // Only the input fields: rows read back from GET also carry updated_at, which the API refuses.
+    request<{ targets: TargetRow[] }>("PUT", `/api/targets/${dimension}`, {
+      targets: targets.map(({ bucket, target_pct }) => ({ bucket, target_pct })),
+    }),
   income: (scope: string) => request<IncomeReport>("GET", `/api/income?scope=${encodeURIComponent(scope)}`),
   priceOverrides: (securityId?: string) =>
     request<{ overrides: PriceOverride[] }>(

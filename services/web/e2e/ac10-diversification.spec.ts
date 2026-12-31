@@ -219,6 +219,22 @@ test("AC-10: targets and drift, flagged when they do not add up to 100%", async 
   ]);
   await page.reload();
   await expect(table(page, "Allocation by sector").locator("tbody tr").first()).toContainText("+920.00");
+
+  // Saving again: the rows read back carry updated_at, which must not be sent (the API refuses unknown fields).
+  await editor.getByRole("button", { name: "Add target" }).click();
+  await editor.getByLabel("Sector").last().selectOption({ label: "Energy" });
+  await editor.getByLabel("Target %").last().fill("10");
+  await expect(editor.getByLabel("Target sum")).toHaveText("Sum: 100%");
+  await editor.getByRole("button", { name: "Save targets" }).click();
+  await expect(page.getByText("Targets for sector add up to 90%, not 100%.")).toHaveCount(0);
+  await expect(editor.getByRole("alert")).toHaveCount(0);
+  const saved = (await (await page.request.get("/api/targets")).json()).targets.sector;
+  expect(saved.map((t: { bucket: string; target_pct: string }) => `${t.bucket} ${t.target_pct}`).sort()).toEqual([
+    "Cash 20",
+    "Energy 10",
+    "Financials 30",
+    "Multi-sector fund 40",
+  ]);
 });
 
 test("D-43: classifications by hand in the bulk editor and from a CSV file", async ({ page }) => {
